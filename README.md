@@ -2,7 +2,7 @@
 
 A portfolio service desk built with Nuxt, Vue, TypeScript, Nuxt UI, and IndexedDB. It revisits a PHP CRUD demo originally used for lab data entry.
 
-The workspace starts with eight fictional tickets, eleven fictional people, and conversation histories. Visitors can create, search, filter, assign, edit, discuss, resolve, and delete tickets. A persona menu simulates three support agents. Reset restores the sample workspace.
+The workspace starts with eight fictional tickets, eleven fictional people, ticket conversation histories, and a seeded team chat. Visitors can create, search, filter, assign, edit, discuss, resolve, and delete tickets. A persona menu simulates three support agents in ticket replies and standalone team chat. Reset restores the sample workspace, including chat messages.
 
 ## Run locally
 
@@ -28,9 +28,9 @@ The storage suite checks CRUD, persistence, reset, empty workspaces, and concurr
 
 ## Data ownership
 
-IndexedDB holds tickets and their activity histories in the visitor's browser. Tabs on the same origin share the workspace. Independent browser profiles and devices have independent data. Revision checks reject stale edits, and tabs announce changes through BroadcastChannel. Clearing browser data removes the workspace. If storage cannot be opened, the demo runs in memory and displays a session-only notice.
+IndexedDB holds tickets, their activity histories, and team chat messages in the visitor's browser. Tabs on the same origin share the workspace. Independent browser profiles and devices have independent data. Revision checks reject stale ticket edits, and tabs announce changes through BroadcastChannel. Clearing browser data removes the workspace. If storage cannot be opened, the demo runs in memory and displays a session-only notice. Database version 2 adds the chat store while preserving existing version 1 ticket edits.
 
-There are no application API routes, real authentication, emails, or shared conversations. The persona switcher is a simulation. Use fictional information only. Browser storage is subject to eviction and is not a durable record system.
+There are no application API routes, real authentication, emails, or conversations shared between visitors. The persona switcher is a simulation. Use fictional information only. Browser storage is subject to eviction and is not a durable record system.
 
 The alternatives considered were a shared SQLite service and isolated database containers. Both require a backend and server-side abuse controls. Browser storage allows visitors to exercise the full CRUD workflow without touching a shared database. A production multi-user edition would need authentication, authorization, server validation, and a separate persistence implementation.
 
@@ -55,10 +55,12 @@ The original live login is currently broken. The replacement has not been deploy
 ## Source map
 
 - `app/domain/tickets.ts`: authoritative schemas, ticket creation, revisions, and filtering.
+- `app/domain/chat.ts`: team message schema and creation.
 - `app/data/seed.ts`: fictional people, tickets, and conversation histories.
 - `app/data/store.ts`: IndexedDB transactions, initialization, persistence, and conflict checks.
 - `app/composables/useDesk.ts`: workspace lifecycle, tab synchronization, and session fallback.
 - `app/components/TicketEditor.vue`: ticket fields, conversations, and delete confirmation.
+- `app/components/TeamChat.vue`: seeded team chat with a fixed composer and scrollable history.
 - `app/app.vue`: queue, overview, people, persona selection, and reset.
 
 ## Original PHP project

@@ -1,5 +1,69 @@
 import { test, expect } from '@playwright/test'
 
+test('team chat persists, switches personas, syncs between tabs, and isolates visitors', async ({
+  page,
+  context,
+  browser,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Team chat', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'team-support' })).toBeVisible()
+  await expect(page.locator('.chat-message')).toHaveCount(8)
+  const composer = page.locator('.chat-composer')
+  await expect(composer).toBeInViewport()
+  const composerBefore = await composer.boundingBox()
+  const historyBounds = await page.locator('.chat-messages').evaluate((element) => {
+    element.scrollTop = 0
+    return {
+      height: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+      right: element.getBoundingClientRect().right,
+      viewport: document.documentElement.clientWidth,
+    }
+  })
+  expect(historyBounds.height).toBeGreaterThan(80)
+  expect(historyBounds.scrollHeight).toBeGreaterThan(historyBounds.height)
+  expect(historyBounds.right).toBe(historyBounds.viewport)
+  expect((await composer.boundingBox())?.y).toBe(composerBefore?.y)
+  expect(await page.locator('#main').evaluate((element) => element.scrollTop)).toBe(0)
+  await page.getByLabel('Team message', { exact: true }).fill('Browser-only team handoff')
+  await page.getByRole('button', { name: 'Send message' }).click()
+  await expect(page.getByLabel('Team message', { exact: true })).toHaveValue('')
+  await page.reload()
+  await page.getByRole('button', { name: 'Team chat', exact: true }).click()
+  await expect(page.getByText('Browser-only team handoff', { exact: true })).toBeVisible()
+  const second = await context.newPage()
+  await second.goto('/')
+  await second.getByRole('button', { name: 'Team chat', exact: true }).click()
+  await expect(second.getByText('Browser-only team handoff', { exact: true })).toBeVisible()
+  await page.getByLabel('Demo persona', { exact: true }).selectOption('Jordan Lee')
+  await page
+    .getByLabel('Team message', { exact: true })
+    .fill('Confirmed by the second demo persona.')
+  await page.getByRole('button', { name: 'Send message' }).click()
+  await expect(page.getByLabel('Team message', { exact: true })).toHaveValue('')
+  await expect(
+    second.getByText('Confirmed by the second demo persona.', { exact: true }),
+  ).toBeVisible()
+  await expect(second.locator('.chat-message').last()).toContainText('Jordan Lee')
+  const isolated = await browser.newContext()
+  const visitor = await isolated.newPage()
+  await visitor.goto('/')
+  await visitor.getByRole('button', { name: 'Team chat', exact: true }).click()
+  await expect(visitor.locator('.chat-message')).toHaveCount(8)
+  await expect(visitor.getByText('Browser-only team handoff', { exact: true })).toHaveCount(0)
+  await isolated.close()
+  await second.close()
+  await page.getByRole('button', { name: 'Reset demo', exact: true }).last().click()
+  await page
+    .getByRole('dialog', { name: 'Start fresh?' })
+    .getByRole('button', { name: 'Reset demo', exact: true })
+    .click()
+  await expect(page.getByRole('dialog', { name: 'Start fresh?' })).not.toBeVisible()
+  await page.getByRole('button', { name: 'Team chat', exact: true }).click()
+  await expect(page.locator('.chat-message')).toHaveCount(8)
+})
+
 test('visitors can create, discuss, revise, reload, delete, and reset tickets', async ({
   page,
   context,

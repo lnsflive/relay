@@ -1,9 +1,11 @@
 import { openDesk, type DeskStore } from '~/data/store'
-import { seedTickets } from '~/data/seed'
+import { seedChat, seedTickets } from '~/data/seed'
+import { createMessage, type ChatMessage } from '~/domain/chat'
 import { createTicket, reviseTicket, type Ticket, type TicketFields } from '~/domain/tickets'
 
 export function useDesk() {
   const tickets = ref<Ticket[]>([])
+  const messages = ref<ChatMessage[]>([])
   const ready = ref(false)
   const busy = ref(false)
   const mode = ref<'persistent' | 'session'>('persistent')
@@ -13,7 +15,11 @@ export function useDesk() {
   let channel: BroadcastChannel | undefined
 
   async function refresh() {
-    if (store) tickets.value = await store.load()
+    if (store) {
+      const [nextTickets, nextMessages] = await Promise.all([store.load(), store.loadChat()])
+      tickets.value = nextTickets
+      messages.value = nextMessages
+    }
   }
   async function sync() {
     try {
@@ -31,6 +37,7 @@ export function useDesk() {
       store = undefined
       mode.value = 'session'
       tickets.value = seedTickets()
+      messages.value = seedChat()
     }
     ready.value = true
     if (typeof BroadcastChannel !== 'undefined') {
@@ -82,8 +89,18 @@ export function useDesk() {
   function reset() {
     return mutate(async () => {
       if (store) await store.reset()
-      else tickets.value = seedTickets()
+      else {
+        tickets.value = seedTickets()
+        messages.value = seedChat()
+      }
     })
   }
-  return { tickets, ready, busy, mode, error, persona, save, remove, reset }
+  function send(text: string) {
+    return mutate(async () => {
+      const message = createMessage(text, persona.value)
+      if (store) await store.send(message)
+      else messages.value = [...messages.value, message]
+    })
+  }
+  return { tickets, messages, ready, busy, mode, error, persona, save, remove, reset, send }
 }

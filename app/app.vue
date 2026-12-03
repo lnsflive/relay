@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   LifeBuoy,
   ListFilter,
+  MessageSquare,
   Plus,
   RotateCcw,
   Search,
@@ -29,7 +30,8 @@ import {
 } from '~/domain/tickets'
 import { demoAgents, demoRequesters } from '~/data/seed'
 
-const { tickets, ready, busy, mode, error, persona, save, remove, reset } = useDesk()
+const { tickets, messages, ready, busy, mode, error, persona, save, remove, reset, send } =
+  useDesk()
 const view = ref('All tickets')
 const query = ref('')
 const status = ref('')
@@ -172,6 +174,13 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
             }}</span>
           </button>
           <div class="nav-divider" />
+          <button
+            :class="['nav-item', { active: view === 'Team chat' }]"
+            :aria-current="view === 'Team chat' ? 'page' : undefined"
+            @click="navigate('Team chat')"
+          >
+            <MessageSquare :size="18" />Team chat
+          </button>
           <button :class="['nav-item', { active: view === 'People' }]" @click="navigate('People')">
             <Users :size="18" />People<span>{{ demoAgents.length + demoRequesters.length }}</span>
           </button>
@@ -194,7 +203,7 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
         <header class="topbar">
           <div class="breadcrumb">
             Workspace <ChevronRight :size="13" />
-            <strong>{{ view === 'People' ? 'People' : 'Service desk' }}</strong>
+            <strong>{{ view === 'People' || view === 'Team chat' ? view : 'Service desk' }}</strong>
           </div>
           <div class="topbar-right">
             <button
@@ -214,23 +223,40 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
             >
           </div>
         </header>
-        <main id="main" class="workspace" tabindex="-1">
+        <main
+          id="main"
+          class="workspace"
+          :class="{ 'chat-workspace': view === 'Team chat' }"
+          tabindex="-1"
+        >
           <div class="workspace-content">
             <div class="page-heading">
               <div>
                 <p class="eyebrow">SERVICE DESK</p>
                 <h1>
-                  {{ view === 'People' ? 'Good people. Great support.' : 'Keep work moving.' }}
+                  {{
+                    view === 'Team chat'
+                      ? 'Team chat'
+                      : view === 'People'
+                        ? 'Good people. Great support.'
+                        : 'Keep work moving.'
+                  }}
                 </h1>
                 <p>
                   {{
-                    view === 'People'
-                      ? 'Meet the fictional team behind this workspace.'
-                      : 'A little less friction. A little more resolution.'
+                    view === 'Team chat'
+                      ? 'Keep the team in the conversation.'
+                      : view === 'People'
+                        ? 'Meet the fictional team behind this workspace.'
+                        : 'A little less friction. A little more resolution.'
                   }}
                 </p>
               </div>
-              <UButton v-if="view !== 'People'" size="lg" :disabled="!ready" @click="edit()"
+              <UButton
+                v-if="view !== 'People' && view !== 'Team chat'"
+                size="lg"
+                :disabled="!ready"
+                @click="edit()"
                 ><Plus :size="17" />New ticket</UButton
               >
             </div>
@@ -240,7 +266,15 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
             </div>
             <p v-if="error && !editing" class="error-message" role="alert">{{ error }}</p>
 
-            <template v-if="view !== 'People'">
+            <TeamChat
+              v-if="view === 'Team chat'"
+              :messages="messages"
+              :persona="persona"
+              :ready="ready"
+              :busy="busy"
+              :send="send"
+            />
+            <template v-else-if="view !== 'People'">
               <section class="metrics" aria-label="Ticket overview">
                 <button class="metric" @click="navigate('Open tickets')">
                   <div><span>Open tickets</span><Inbox :size="18" /></div>
@@ -511,8 +545,8 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
         ><div class="dialog-icon"><RotateCcw :size="25" /></div>
         <h2 id="reset-title">Start fresh?</h2>
         <p>
-          This replaces your demo tickets and conversations with the original examples. Other
-          visitors are unaffected.
+          This replaces your demo tickets, conversations, and team chat with the original examples.
+          Other visitors are unaffected.
         </p>
         <p v-if="error" class="error-message" role="alert">{{ error }}</p>
         <div class="dialog-actions">

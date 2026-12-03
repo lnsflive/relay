@@ -1,4 +1,44 @@
 import { ticketSchema, type Ticket } from '../domain/tickets.ts'
+import { chatMessageSchema, type ChatMessage } from '../domain/chat.ts'
+
+export function seedChat(now = new Date()): ChatMessage[] {
+  const conversation = [
+    [
+      'Alex Morgan',
+      'Morning, team. Let’s use this channel for handoffs and quick questions. Ticket-specific updates can stay in each ticket’s conversation.',
+    ],
+    [
+      'Sam Rivera',
+      'I’m covering the hardware queue today. The printer request is waiting for an afternoon maintenance window.',
+    ],
+    [
+      'Jordan Lee',
+      'I have the reporting dashboard issue. I reproduced it with a sample account and am checking the endpoint configuration.',
+    ],
+    [
+      'Alex Morgan',
+      'Thanks, Jordan. Please keep SD-1045 updated so the next person can follow the investigation.',
+    ],
+    [
+      'Sam Rivera',
+      'The guest Wi-Fi request looks separate from the VPN issue. I’m checking the meeting room access point first.',
+    ],
+    ['Jordan Lee', 'Agreed. The internal network checks look normal in the demo environment.'],
+    [
+      'Alex Morgan',
+      'There are two unassigned requests ready for triage. Anyone can pick one up from the queue.',
+    ],
+    ['Sam Rivera', 'I can take the monitor request once the delivery day is confirmed.'],
+  ] as const
+  return conversation.map(([author, text], index) =>
+    chatMessageSchema.parse({
+      id: crypto.randomUUID(),
+      author,
+      text,
+      sentAt: new Date(now.getTime() - (conversation.length - index) * 300_000).toISOString(),
+    }),
+  )
+}
 
 export const demoAgents = [
   { name: 'Alex Morgan', role: 'Service desk lead', team: 'IT operations' },

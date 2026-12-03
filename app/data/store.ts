@@ -1,26 +1,35 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { ticketSchema, type Ticket } from '../domain/tickets.ts'
-import { seedTickets } from './seed.ts'
+import { chatMessageSchema, type ChatMessage } from '../domain/chat.ts'
+import { seedChat, seedTickets } from './seed.ts'
 
 interface DeskDatabase extends DBSchema {
   tickets: { key: string; value: Ticket }
+  messages: { key: string; value: ChatMessage }
   settings: { key: string; value: boolean }
 }
 
 export async function openDesk(name = 'relay-portfolio-demo-v1') {
-  const db = await openDB<DeskDatabase>(name, 1, {
-    upgrade(database) {
-      database.createObjectStore('tickets', { keyPath: 'id' })
-      database.createObjectStore('settings')
+  const db = await openDB<DeskDatabase>(name, 2, {
+    upgrade(database, oldVersion) {
+      if (oldVersion < 1) {
+        database.createObjectStore('tickets', { keyPath: 'id' })
+        database.createObjectStore('settings')
+      }
+      if (oldVersion < 2) database.createObjectStore('messages', { keyPath: 'id' })
     },
     blocking() {
       db.close()
     },
   })
-  const tx = db.transaction(['tickets', 'settings'], 'readwrite')
+  const tx = db.transaction(['tickets', 'messages', 'settings'], 'readwrite')
   if (!(await tx.objectStore('settings').get('initialized'))) {
     for (const ticket of seedTickets()) await tx.objectStore('tickets').put(ticket)
     await tx.objectStore('settings').put(true, 'initialized')
+  }
+  if (!(await tx.objectStore('settings').get('chat-initialized'))) {
+    for (const message of seedChat()) await tx.objectStore('messages').add(message)
+    await tx.objectStore('settings').put(true, 'chat-initialized')
   }
   await tx.done
   return new DeskStore(db)
@@ -34,6 +43,19 @@ export class DeskStore {
 
   async load(): Promise<Ticket[]> {
     return ticketSchema.array().parse(await this.db.getAll('tickets'))
+  }
+
+  async loadChat(): Promise<ChatMessage[]> {
+    return chatMessageSchema
+      .array()
+      .parse(await this.db.getAll('messages'))
+      .sort((a, b) => a.sentAt.localeCompare(b.sentAt) || a.id.localeCompare(b.id))
+  }
+
+  async send(message: ChatMessage) {
+    const parsed = chatMessageSchema.parse(message)
+    const tx = this.db.transaction('messages', 'readwrite')
+    await Promise.all([tx.store.add(parsed), tx.done])
   }
 
   async save(ticket: Ticket, expectedRevision: number | null) {
@@ -62,9 +84,11 @@ export class DeskStore {
   }
 
   async reset() {
-    const tx = this.db.transaction('tickets', 'readwrite')
-    await tx.store.clear()
-    for (const ticket of seedTickets()) await tx.store.put(ticket)
+    const tx = this.db.transaction(['tickets', 'messages'], 'readwrite')
+    await tx.objectStore('tickets').clear()
+    await tx.objectStore('messages').clear()
+    for (const ticket of seedTickets()) await tx.objectStore('tickets').put(ticket)
+    for (const message of seedChat()) await tx.objectStore('messages').put(message)
     await tx.done
   }
 
