@@ -1,6 +1,13 @@
+import { workspaceRoutes } from './app/domain/navigation'
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-03',
   ssr: false,
+  nitro: {
+    prerender: {
+      routes: ['/', ...workspaceRoutes.map((route) => route.path)],
+    },
+  },
   devtools: { enabled: false },
   modules: ['@nuxt/ui'],
   css: ['~/assets/css/main.css'],

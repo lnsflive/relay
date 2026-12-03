@@ -10,13 +10,27 @@ const props = defineProps<{
   busy: boolean
   send: (text: string) => Promise<boolean>
 }>()
-const draft = ref('')
+const draft = useState('relay-chat-draft', () => '')
 const validation = ref('')
 const history = useTemplateRef('history')
 function scrollToLatest() {
   if (history.value) history.value.scrollTop = history.value.scrollHeight
 }
-onMounted(scrollToLatest)
+onMounted(() => {
+  try {
+    draft.value = sessionStorage.getItem('relay-chat-draft')?.slice(0, 2000) ?? draft.value
+  } catch {
+    /* Chat remains usable when browser storage is disabled. */
+  }
+  scrollToLatest()
+})
+watch(draft, (value) => {
+  try {
+    sessionStorage.setItem('relay-chat-draft', value)
+  } catch {
+    /* Keep the draft in memory if storage is unavailable. */
+  }
+})
 watch(
   () => [props.ready, props.messages.length],
   async () => {

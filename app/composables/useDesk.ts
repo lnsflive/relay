@@ -1,5 +1,5 @@
 import { openDesk, type DeskStore } from '~/data/store'
-import { seedChat, seedTickets } from '~/data/seed'
+import { demoAgents, seedChat, seedTickets } from '~/data/seed'
 import { createMessage, type ChatMessage } from '~/domain/chat'
 import { createTicket, reviseTicket, type Ticket, type TicketFields } from '~/domain/tickets'
 
@@ -30,6 +30,13 @@ export function useDesk() {
   }
   onMounted(async () => {
     try {
+      const savedPersona = localStorage.getItem('relay-demo-persona')
+      if (demoAgents.some((agent) => agent.name === savedPersona) && savedPersona)
+        persona.value = savedPersona
+    } catch {
+      /* Browser storage can be disabled. */
+    }
+    try {
       store = await openDesk()
       await refresh()
     } catch {
@@ -45,6 +52,13 @@ export function useDesk() {
       channel.onmessage = sync
     }
     window.addEventListener('focus', sync)
+  })
+  watch(persona, (value) => {
+    try {
+      localStorage.setItem('relay-demo-persona', value)
+    } catch {
+      /* Persona switching still works for this session. */
+    }
   })
   onBeforeUnmount(() => {
     store?.close()

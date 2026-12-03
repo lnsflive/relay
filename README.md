@@ -4,6 +4,21 @@ A portfolio service desk built with Nuxt, Vue, TypeScript, Nuxt UI, and IndexedD
 
 The workspace starts with eight fictional tickets, eleven fictional people, ticket conversation histories, and a seeded team chat. Visitors can create, search, filter, assign, edit, discuss, resolve, and delete tickets. A persona menu simulates three support agents in ticket replies and standalone team chat. Reset restores the sample workspace, including chat messages.
 
+## Workspace URLs
+
+| URL                   | View                |
+| --------------------- | ------------------- |
+| `/tickets`            | All tickets         |
+| `/tickets/open`       | Open tickets        |
+| `/tickets/unassigned` | Unassigned requests |
+| `/tickets/resolved`   | Resolved tickets    |
+| `/chat`               | Team chat           |
+| `/people`             | Demo people         |
+
+The root URL redirects to `/tickets`. Search, status, priority, sort order, pagination, and the open ticket are encoded in query parameters. For example, `/tickets/open?status=Pending&priority=Low&q=printer&ticket=SD-1044` opens a filtered queue with the printer ticket selected. Refresh and browser back/forward restore those views. A ticket link can only open a record present in that visitor's browser workspace.
+
+The selected demo persona is remembered in localStorage. An unsent team chat draft is saved in sessionStorage for its browser tab. Saved tickets and chat messages remain in IndexedDB.
+
 ## Run locally
 
 Use Node 22.18 or newer.
@@ -48,7 +63,7 @@ Publish **only `.output/public/`** to static hosting. For the old subdirectory, 
 NUXT_APP_BASE_URL=/Projects/crud/ npm run generate
 ```
 
-Serve `index.html` as the directory index. The app uses one workspace route. An explicit web-server redirect from `/Projects/crud/login.php` to `/Projects/crud/` can preserve the old demo link after deployment. Do not upload this repository or the `legacy/` directory as a public website.
+Serve `index.html` as the directory index. Static generation is configured to emit an HTML entry for each workspace URL so direct links and refresh work on static hosting. If a host uses a single SPA entry instead, configure it to serve that entry for workspace routes. An explicit web-server redirect from `/Projects/crud/login.php` to `/Projects/crud/` can preserve the old demo link after deployment. Do not upload this repository or the `legacy/` directory as a public website.
 
 The original live login is currently broken. The replacement has not been deployed.
 
@@ -61,7 +76,10 @@ The original live login is currently broken. The replacement has not been deploy
 - `app/composables/useDesk.ts`: workspace lifecycle, tab synchronization, and session fallback.
 - `app/components/TicketEditor.vue`: ticket fields, conversations, and delete confirmation.
 - `app/components/TeamChat.vue`: seeded team chat with a fixed composer and scrollable history.
-- `app/app.vue`: queue, overview, people, persona selection, and reset.
+- `app/app.vue`: shared Nuxt UI root and routed page rendering.
+- `app/pages/index.vue`: workspace shell, queue, overview, people, persona selection, and reset.
+- `app/router.options.ts`: distinct workspace routes sharing the persistent workspace component.
+- `app/domain/navigation.ts`: route definitions and query parameter validation.
 
 ## Original PHP project
 
