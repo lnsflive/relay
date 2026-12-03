@@ -1,26 +1,70 @@
-# CRUD-APP
+# Relay service desk
 
-A CRUD Application made from LAMP Full Stack
+A portfolio service desk built with Nuxt, Vue, TypeScript, Nuxt UI, and IndexedDB. It revisits a PHP CRUD demo originally used for lab data entry.
 
-## Additional Info
+The workspace starts with eight fictional tickets, eleven fictional people, and conversation histories. Visitors can create, search, filter, assign, edit, discuss, resolve, and delete tickets. A persona menu simulates three support agents. Reset restores the sample workspace.
 
-This project was a proof-of-concept application designed to show my skills in VANILLA.
+## Run locally
 
-A few key features demonstrated in the webapp:
+Use Node 22.18 or newer.
 
-- Fully Functional and Secure Login, Register, Recover Password, Logout
-- Online Status
-- Collapsable Navbar
-- Responsive Web Browsing
-- Secure Chat over WebSocket
-- Ability to Create, Read, Update, and Delete info to MySQL Database
+```sh
+npm ci
+npm run dev
+```
 
-# [Try the Demo](https://www.jaimegonzalezjr.com/Projects/crud/login.php)
-## Login Info
-### Username: test
-### Password: 123
+Open the local URL printed by Nuxt. No database, credentials, or environment file is required.
 
-![Screenshot](https://github.com/lnsflive/CRUD-APP/blob/main/images/ss1.png)
-![Screenshot](https://github.com/lnsflive/CRUD-APP/blob/main/images/ss2.png)
-![Screenshot](https://github.com/lnsflive/CRUD-APP/blob/main/images/ss3.png)
-![Screenshot](https://github.com/lnsflive/CRUD-APP/blob/main/images/ss4.png)
+## Verify changes
+
+```sh
+npm test
+npm run typecheck
+npx playwright install chromium
+npm run test:e2e
+```
+
+The storage suite checks CRUD, persistence, reset, empty workspaces, and concurrent edits. Browser tests exercise the user workflow on desktop and mobile, separate visitor contexts, seeded conversations, and unavailable storage.
+
+## Data ownership
+
+IndexedDB holds tickets and their activity histories in the visitor's browser. Tabs on the same origin share the workspace. Independent browser profiles and devices have independent data. Revision checks reject stale edits, and tabs announce changes through BroadcastChannel. Clearing browser data removes the workspace. If storage cannot be opened, the demo runs in memory and displays a session-only notice.
+
+There are no application API routes, real authentication, emails, or shared conversations. The persona switcher is a simulation. Use fictional information only. Browser storage is subject to eviction and is not a durable record system.
+
+The alternatives considered were a shared SQLite service and isolated database containers. Both require a backend and server-side abuse controls. Browser storage allows visitors to exercise the full CRUD workflow without touching a shared database. A production multi-user edition would need authentication, authorization, server validation, and a separate persistence implementation.
+
+## Static deployment
+
+In an authorized build environment:
+
+```sh
+npm run generate
+```
+
+Publish **only `.output/public/`** to static hosting. For the old subdirectory, set the base URL while generating:
+
+```sh
+NUXT_APP_BASE_URL=/Projects/crud/ npm run generate
+```
+
+Serve `index.html` as the directory index. The app uses one workspace route. An explicit web-server redirect from `/Projects/crud/login.php` to `/Projects/crud/` can preserve the old demo link after deployment. Do not upload this repository or the `legacy/` directory as a public website.
+
+The original live login is currently broken. The replacement has not been deployed.
+
+## Source map
+
+- `app/domain/tickets.ts`: authoritative schemas, ticket creation, revisions, and filtering.
+- `app/data/seed.ts`: fictional people, tickets, and conversation histories.
+- `app/data/store.ts`: IndexedDB transactions, initialization, persistence, and conflict checks.
+- `app/composables/useDesk.ts`: workspace lifecycle, tab synchronization, and session fallback.
+- `app/components/TicketEditor.vue`: ticket fields, conversations, and delete confirmation.
+- `app/app.vue`: queue, overview, people, persona selection, and reset.
+
+## Original PHP project
+
+`legacy/` preserves the original PHP, jQuery, styles, and images. It is historical source and is excluded from Nuxt's public assets. The rewrite does not load it or connect to its database.
+
+On December 3, 2026, the old login returned HTTP 500. Server logs identified an undefined `mysqli_connect()` function in the active PHP 8.2 profile. The database schema and row counts were inspected read-only. No existing records or credentials were copied into the new app.
+
+Dependency overrides select patched `minimatch` and `tar` versions for Nuxt's transitive tooling dependencies. Remove them when upstream dependency ranges include the fixes.
