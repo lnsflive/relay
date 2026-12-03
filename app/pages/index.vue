@@ -1,21 +1,14 @@
 <script setup lang="ts">
 import {
   ArrowUpRight,
-  ArrowDownUp,
   ArrowRight,
   Check,
-  ChevronLeft,
   ChevronRight,
-  CircleHelp,
   CircleDot,
   Inbox,
-  LayoutGrid,
   LifeBuoy,
-  ListFilter,
-  MessageSquare,
   Plus,
   RotateCcw,
-  Search,
   ShieldCheck,
   TicketCheck,
   Users,
@@ -36,6 +29,7 @@ import {
   type WorkspaceView,
 } from '~/domain/navigation'
 import type { LocationQueryRaw } from 'vue-router'
+import type { TableColumn, NavigationMenuItem } from '@nuxt/ui'
 
 const router = useRouter()
 // All routes share one workspace instance, so follow the router’s live location.
@@ -87,12 +81,59 @@ const selected = ref<Ticket | null>(null)
 const resetOpen = ref(false)
 const aboutOpen = ref(false)
 const toast = useToast()
-const nav = [
-  { name: 'All tickets', icon: LayoutGrid },
-  { name: 'Open tickets', icon: Inbox },
-  { name: 'Unassigned', icon: CircleDot },
-  { name: 'Resolved', icon: TicketCheck },
-] as const
+const navigation = computed<NavigationMenuItem[]>(() => [
+  {
+    label: 'All tickets',
+    to: '/tickets',
+    icon: 'i-lucide-layout-grid',
+    badge: tickets.value.length,
+    exact: true,
+  },
+  { label: 'Open tickets', to: '/tickets/open', icon: 'i-lucide-inbox', exact: true },
+  {
+    label: 'Unassigned',
+    to: '/tickets/unassigned',
+    icon: 'i-lucide-circle-dot',
+    badge: unassigned.value.length,
+    exact: true,
+  },
+  { label: 'Resolved', to: '/tickets/resolved', icon: 'i-lucide-ticket-check', exact: true },
+  { label: 'Team chat', to: '/chat', icon: 'i-lucide-message-square', exact: true },
+  {
+    label: 'People',
+    to: '/people',
+    icon: 'i-lucide-users',
+    badge: demoAgents.length + demoRequesters.length,
+    exact: true,
+  },
+])
+const columns: TableColumn<Ticket>[] = [
+  { accessorKey: 'title', header: 'Ticket / summary' },
+  { accessorKey: 'status', header: 'Status' },
+  { accessorKey: 'priority', header: 'Priority' },
+  { accessorKey: 'assignee', header: 'Assigned to' },
+  { accessorKey: 'updatedAt', header: 'Updated' },
+  { id: 'actions', header: '' },
+]
+const priorityColors = {
+  Critical: 'error',
+  High: 'warning',
+  Medium: 'neutral',
+  Low: 'neutral',
+} as const
+const statusItems = [
+  { label: 'All statuses', value: 'all' },
+  ...statuses.map((value) => ({ label: value, value })),
+]
+const priorityItems = [
+  { label: 'All priorities', value: 'all' },
+  { label: 'High & critical', value: 'attention' },
+  ...priorities.map((value) => ({ label: value, value })),
+]
+const sortItems = [
+  { label: 'Last updated', value: 'updated' },
+  { label: 'Priority', value: 'priority' },
+]
 const openTickets = computed(() => tickets.value.filter((ticket) => ticket.status !== 'Resolved'))
 const unassigned = computed(() =>
   openTickets.value.filter((ticket) => ticket.assignee === 'Unassigned'),
@@ -198,14 +239,8 @@ async function resetDemo() {
     })
   }
 }
-const initials = (name: string) =>
-  name
-    .split(' ')
-    .map((word) => word[0])
-    .join('')
 const shortDate = (value: string) =>
   new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
 </script>
 
 <template>
@@ -224,43 +259,41 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
           <span class="live-dot" />
         </div>
         <p class="nav-label">WORKSPACE</p>
-        <nav aria-label="Workspace">
-          <NuxtLink
-            v-for="item in nav"
-            :key="item.name"
-            :class="['nav-item', { active: view === item.name }]"
-            :aria-current="view === item.name ? 'page' : undefined"
-            :to="viewPath(item.name)"
-          >
-            <component :is="item.icon" :size="18" />{{ item.name
-            }}<span v-if="item.name === 'All tickets'">{{ tickets.length }}</span
-            ><span v-if="item.name === 'Unassigned' && unassigned.length">{{
-              unassigned.length
-            }}</span>
-          </NuxtLink>
-          <div class="nav-divider" />
-          <NuxtLink
-            :class="['nav-item', { active: view === 'Team chat' }]"
-            :aria-current="view === 'Team chat' ? 'page' : undefined"
-            to="/chat"
-          >
-            <MessageSquare :size="18" />Team chat
-          </NuxtLink>
-          <NuxtLink :class="['nav-item', { active: view === 'People' }]" to="/people">
-            <Users :size="18" />People<span>{{ demoAgents.length + demoRequesters.length }}</span>
-          </NuxtLink>
-        </nav>
+        <UNavigationMenu
+          :items="navigation"
+          orientation="vertical"
+          aria-label="Workspace"
+          class="desktop-navigation"
+        />
+        <UNavigationMenu
+          :items="navigation"
+          orientation="horizontal"
+          aria-label="Workspace"
+          class="mobile-navigation"
+          :ui="{ list: 'min-w-max', item: 'shrink-0', linkLabel: 'overflow-visible' }"
+        />
         <div class="sandbox-card">
           <ShieldCheck :size="21" />
           <h3>A workspace of your own.</h3>
           <p>
             Explore, edit, break things. All data is fictional and changes stay in your browser.
           </p>
-          <button @click="resetOpen = true"><RotateCcw :size="14" /> Reset demo</button>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-rotate-ccw"
+            @click="resetOpen = true"
+            >Reset demo</UButton
+          >
         </div>
-        <button class="nav-item about-link" @click="aboutOpen = true">
-          <CircleHelp :size="18" />About this project<ArrowUpRight :size="15" />
-        </button>
+        <UButton
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-circle-help"
+          class="about-link"
+          @click="aboutOpen = true"
+          >About this project</UButton
+        >
         <div class="sidebar-footer">Built by Jaime Gonzalez<span>PORTFOLIO / 2026</span></div>
       </aside>
 
@@ -271,21 +304,23 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
             <strong>{{ view === 'People' || view === 'Team chat' ? view : 'Service desk' }}</strong>
           </div>
           <div class="topbar-right">
-            <button
-              class="icon-button"
+            <UButton
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-rotate-ccw"
               aria-label="Reset demo"
               :disabled="!ready || busy"
               @click="resetOpen = true"
-            >
-              <RotateCcw :size="16" /></button
-            ><span class="demo-pill"><span class="live-dot" /> Interactive demo</span
-            ><label class="persona-picker"
-              ><span class="avatar">{{ initials(persona) }}</span
-              ><span class="sr-only">Demo persona</span
-              ><select v-model="persona" aria-label="Demo persona">
-                <option v-for="agent in demoAgents" :key="agent.name">{{ agent.name }}</option>
-              </select></label
-            >
+            /><span class="demo-pill"><span class="live-dot" /> Interactive demo</span>
+            <div class="persona-picker">
+              <UAvatar :alt="persona" size="sm" /><USelect
+                v-model="persona"
+                :items="demoAgents.map((agent) => agent.name)"
+                aria-label="Demo persona"
+                variant="ghost"
+                class="w-36"
+              />
+            </div>
           </div>
         </header>
         <main
@@ -372,41 +407,63 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
                 <div class="queue-heading">
                   <div>
                     <h2 id="queue-title">
-                      {{ view }} <span class="count-pill">{{ filtered.length }}</span>
+                      {{ view }}
+                      <UBadge color="neutral" variant="subtle">{{ filtered.length }}</UBadge>
                     </h2>
                     <p>The right information, all in one place.</p>
                   </div>
-                  <label class="sort-control"
-                    ><ArrowDownUp :size="14" /><span class="sr-only">Sort tickets</span
-                    ><select v-model="sort" aria-label="Sort tickets">
-                      <option value="updated">Last updated</option>
-                      <option value="priority">Priority</option>
-                    </select></label
-                  >
+                  <USelect
+                    v-model="sort"
+                    :items="sortItems"
+                    aria-label="Sort tickets"
+                    variant="ghost"
+                    class="w-40"
+                  />
                 </div>
                 <div class="toolbar">
-                  <label class="search"
-                    ><Search :size="17" /><input
-                      v-model="query"
-                      type="search"
-                      aria-label="Search tickets"
-                      placeholder="Search tickets, people, or keywords…"
-                  /></label>
+                  <UInput
+                    v-model="query"
+                    type="search"
+                    aria-label="Search tickets"
+                    maxlength="200"
+                    icon="i-lucide-search"
+                    placeholder="Search tickets, people, or keywords…"
+                    class="ticket-search"
+                  />
                   <div class="filters">
-                    <ListFilter :size="16" /><select v-model="status" aria-label="Filter by status">
-                      <option value="">All statuses</option>
-                      <option v-for="item in statuses" :key="item">{{ item }}</option></select
-                    ><select v-model="priority" aria-label="Filter by priority">
-                      <option value="">All priorities</option>
-                      <option value="attention">High & critical</option>
-                      <option v-for="item in priorities" :key="item">{{ item }}</option></select
-                    ><button
+                    <USelect
+                      :model-value="status || 'all'"
+                      :items="statusItems"
+                      aria-label="Filter by status"
+                      class="w-36"
+                      @update:model-value="
+                        (value) =>
+                          updateQuery({
+                            status: value === 'all' ? undefined : value,
+                            page: undefined,
+                          })
+                      "
+                    />
+                    <USelect
+                      :model-value="priority || 'all'"
+                      :items="priorityItems"
+                      aria-label="Filter by priority"
+                      class="w-40"
+                      @update:model-value="
+                        (value) =>
+                          updateQuery({
+                            priority: value === 'all' ? undefined : value,
+                            page: undefined,
+                          })
+                      "
+                    />
+                    <UButton
                       v-if="query || status || priority"
-                      class="text-button"
+                      variant="ghost"
+                      color="neutral"
                       @click="clearFilters"
+                      >Clear</UButton
                     >
-                      Clear
-                    </button>
                   </div>
                 </div>
                 <div v-if="!ready" class="empty-state" role="status">Preparing your workspace…</div>
@@ -430,78 +487,63 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
                     >Create a ticket<ArrowRight :size="15"
                   /></UButton>
                 </div>
-                <div v-else class="table-scroll">
-                  <table class="ticket-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Ticket / summary</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Priority</th>
-                        <th scope="col">Assigned to</th>
-                        <th scope="col">Updated</th>
-                        <th scope="col"><span class="sr-only">Open ticket</span></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="ticket in visible" :key="ticket.id">
-                        <td>
-                          <button class="ticket-title" @click="edit(ticket)">
-                            <span class="ticket-number"
-                              >{{ ticket.number }}<span>{{ ticket.category }}</span></span
-                            ><strong>{{ ticket.title }}</strong>
-                          </button>
-                        </td>
-                        <td>
-                          <span :class="['status-badge', badgeClass(ticket.status)]"
-                            ><span />{{ ticket.status }}</span
-                          >
-                        </td>
-                        <td>
-                          <span :class="['priority-label', badgeClass(ticket.priority)]"
-                            ><span class="priority-bars"><i /><i /><i /></span
-                            >{{ ticket.priority }}</span
-                          >
-                        </td>
-                        <td>
-                          <div class="assignee">
-                            <span
-                              :class="[
-                                'avatar',
-                                'small',
-                                { unassigned: ticket.assignee === 'Unassigned' },
-                              ]"
-                              >{{
-                                ticket.assignee === 'Unassigned' ? '—' : initials(ticket.assignee)
-                              }}</span>{{ ticket.assignee }}
-                          </div>
-                        </td>
-                        <td class="updated-date">{{ shortDate(ticket.updatedAt) }}</td>
-                        <td>
-                          <button
-                            class="icon-button open-ticket"
-                            :aria-label="`Open ${ticket.number}`"
-                            @click="edit(ticket)"
-                          >
-                            <ArrowUpRight :size="17" />
-                          </button>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+                <UTable v-else :data="visible" :columns="columns" class="table-scroll">
+                  <template #title-cell="{ row }">
+                    <UButton
+                      variant="link"
+                      color="neutral"
+                      class="ticket-summary"
+                      @click="edit(row.original)"
+                      ><span class="text-xs text-muted"
+                        >{{ row.original.number }} · {{ row.original.category }}</span
+                      ><span class="font-medium text-default">{{
+                        row.original.title
+                      }}</span></UButton
+                    >
+                  </template>
+                  <template #status-cell="{ row }"
+                    ><TicketStatus :status="row.original.status"
+                  /></template>
+                  <template #priority-cell="{ row }"
+                    ><UBadge :color="priorityColors[row.original.priority]" variant="soft">{{
+                      row.original.priority
+                    }}</UBadge></template
+                  >
+                  <template #assignee-cell="{ row }"
+                    ><div class="flex items-center gap-2 text-sm">
+                      <UAvatar :alt="row.original.assignee" size="xs" />{{ row.original.assignee }}
+                    </div></template
+                  >
+                  <template #updatedAt-cell="{ row }"
+                    ><span class="text-muted">{{
+                      shortDate(row.original.updatedAt)
+                    }}</span></template
+                  >
+                  <template #actions-cell="{ row }"
+                    ><UButton
+                      color="neutral"
+                      variant="ghost"
+                      icon="i-lucide-arrow-up-right"
+                      :aria-label="`Open ${row.original.number}`"
+                      @click="edit(row.original)"
+                  /></template>
+                </UTable>
                 <div v-if="ready && filtered.length" class="mobile-tickets">
                   <article v-for="ticket in visible" :key="ticket.id" class="mobile-ticket">
-                    <button class="ticket-title" @click="edit(ticket)">
-                      <span class="ticket-number"
-                        >{{ ticket.number }}<span>{{ ticket.category }}</span></span
-                      ><strong>{{ ticket.title }}</strong>
-                    </button>
+                    <UButton
+                      variant="link"
+                      color="neutral"
+                      class="ticket-summary"
+                      @click="edit(ticket)"
+                      ><span class="text-xs text-muted"
+                        >{{ ticket.number }} · {{ ticket.category }}</span
+                      ><span class="font-medium text-default">{{ ticket.title }}</span></UButton
+                    >
                     <div class="mobile-ticket-meta">
-                      <span :class="['status-badge', badgeClass(ticket.status)]"
-                        ><span />{{ ticket.status }}</span
-                      ><span :class="['priority-label', badgeClass(ticket.priority)]">{{
-                        ticket.priority
-                      }}</span
+                      <TicketStatus :status="ticket.status" /><UBadge
+                        :color="priorityColors[ticket.priority]"
+                        variant="soft"
+                        >{{ ticket.priority }}</UBadge
                       ><span>{{ ticket.assignee }}</span>
                     </div>
                   </article>
@@ -513,24 +555,13 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
                     }}
                     of {{ filtered.length }} tickets</span
                   >
-                  <div>
-                    <button
-                      class="icon-button"
-                      aria-label="Previous page"
-                      :disabled="page <= 1"
-                      @click="page--"
-                    >
-                      <ChevronLeft :size="16" /></button
-                    ><span>{{ page }} / {{ pages }}</span
-                    ><button
-                      class="icon-button"
-                      aria-label="Next page"
-                      :disabled="page >= pages"
-                      @click="page++"
-                    >
-                      <ChevronRight :size="16" />
-                    </button>
-                  </div>
+                  <UPagination
+                    v-model:page="page"
+                    :total="filtered.length"
+                    :items-per-page="8"
+                    :sibling-count="0"
+                    size="sm"
+                  />
                 </footer>
               </section>
               <div class="workspace-note">
@@ -548,30 +579,31 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
               <div class="queue-heading">
                 <div>
                   <h2>
-                    People <span class="count-pill">{{ people.length }}</span>
+                    People <UBadge color="neutral" variant="subtle">{{ people.length }}</UBadge>
                   </h2>
                   <p>Fictional personas. Switch agents using the menu above.</p>
                 </div>
               </div>
               <div class="toolbar">
-                <label class="search"
-                  ><Search :size="17" /><input
-                    v-model="query"
-                    type="search"
-                    aria-label="Search people"
-                    placeholder="Find a person or team…"
-                /></label>
+                <UInput
+                  v-model="query"
+                  type="search"
+                  aria-label="Search people"
+                  maxlength="200"
+                  icon="i-lucide-search"
+                  placeholder="Find a person or team…"
+                  class="ticket-search"
+                />
               </div>
               <div class="people-grid">
-                <article v-for="person in people" :key="person.name" class="person-card">
-                  <span class="avatar large">{{ initials(person.name) }}</span><span
-                    class="person-type"
-                    >{{ person.type }}</span
-                  >
+                <UCard v-for="person in people" :key="person.name" class="person-card">
+                  <UAvatar :alt="person.name" size="lg" /><span class="person-type">{{
+                    person.type
+                  }}</span>
                   <h3>{{ person.name }}</h3>
                   <p>{{ person.role }}</p>
                   <small>{{ person.team }}</small>
-                  <div>
+                  <div class="person-ticket-count">
                     {{
                       tickets.filter(
                         (ticket) =>
@@ -581,7 +613,7 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
                     }}
                     open tickets
                   </div>
-                </article>
+                </UCard>
                 <p v-if="!people.length" class="empty-state">No people match your search.</p>
               </div>
             </section>

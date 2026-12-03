@@ -1,4 +1,19 @@
 import { test, expect } from '@playwright/test'
+import { chooseOption } from './select'
+
+test('ticket form shows field validation through Nuxt UI', async ({ page }) => {
+  await page.goto('/tickets?ticket=new')
+  const editor = page.getByRole('dialog', { name: 'Create a ticket' })
+  await editor.getByRole('button', { name: 'Create ticket', exact: true }).click()
+  await expect(
+    editor.getByText('Use at least 3 characters for the title.', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    editor.getByText('Add a description of at least 10 characters.', { exact: true }),
+  ).toBeVisible()
+  await expect(editor.getByText('Add a requester name.', { exact: true })).toBeVisible()
+  await expect(editor).toBeVisible()
+})
 
 test('team chat persists, switches personas, syncs between tabs, and isolates visitors', async ({
   page,
@@ -36,7 +51,7 @@ test('team chat persists, switches personas, syncs between tabs, and isolates vi
   await second.goto('/')
   await second.getByRole('link', { name: 'Team chat', exact: true }).click()
   await expect(second.getByText('Browser-only team handoff', { exact: true })).toBeVisible()
-  await page.getByLabel('Demo persona', { exact: true }).selectOption('Jordan Lee')
+  await chooseOption(page, page.getByLabel('Demo persona', { exact: true }), 'Jordan Lee')
   await page
     .getByLabel('Team message', { exact: true })
     .fill('Confirmed by the second demo persona.')
@@ -83,14 +98,20 @@ test('visitors can create, discuss, revise, reload, delete, and reset tickets', 
   await editor
     .getByLabel('Description', { exact: true })
     .fill('A fictional request used to exercise the complete workflow.')
-  await editor.getByLabel('Requester', { exact: true }).fill('Casey Chen')
+  await chooseOption(page, editor.getByLabel('Requester', { exact: true }), 'Casey Chen')
   await editor.getByRole('button', { name: 'Create ticket', exact: true }).click()
   await page.getByRole('button', { name: /Browser test ticket/ }).click()
   const workspace = page.getByRole('dialog', { name: 'Ticket workspace' })
-  await workspace.getByRole('combobox', { name: 'Status', exact: true }).selectOption('In progress')
-  await workspace
-    .getByRole('combobox', { name: 'Assigned to', exact: true })
-    .selectOption('Sam Rivera')
+  await chooseOption(
+    page,
+    workspace.getByRole('combobox', { name: 'Status', exact: true }),
+    'In progress',
+  )
+  await chooseOption(
+    page,
+    workspace.getByRole('combobox', { name: 'Assigned to', exact: true }),
+    'Sam Rivera',
+  )
   await workspace
     .getByLabel('Reply as Alex Morgan', { exact: true })
     .fill('I have reproduced this and am checking the configuration.')
@@ -102,11 +123,11 @@ test('visitors can create, discuss, revise, reload, delete, and reset tickets', 
   await expect(
     workspace.getByText('I have reproduced this and am checking the configuration.'),
   ).toBeVisible()
-  await expect(workspace.getByRole('combobox', { name: 'Status', exact: true })).toHaveValue(
+  await expect(workspace.getByRole('combobox', { name: 'Status', exact: true })).toHaveText(
     'In progress',
   )
   await workspace.getByRole('button', { name: 'Close ticket' }).click()
-  await page.getByLabel('Demo persona', { exact: true }).selectOption('Sam Rivera')
+  await chooseOption(page, page.getByLabel('Demo persona', { exact: true }), 'Sam Rivera')
   await page.getByRole('button', { name: /Browser test ticket/ }).click()
   await workspace
     .getByLabel('Reply as Sam Rivera', { exact: true })

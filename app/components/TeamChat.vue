@@ -41,11 +41,6 @@ watch(
     if (following) scrollToLatest()
   },
 )
-const initials = (name: string) =>
-  name
-    .split(' ')
-    .map((word) => word[0])
-    .join('')
 const timestamp = (value: string) =>
   new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 async function submit() {
@@ -94,7 +89,7 @@ async function submit() {
         class="chat-message"
         :class="{ 'own-message': message.author === persona }"
       >
-        <span class="avatar">{{ initials(message.author) }}</span>
+        <UAvatar :alt="message.author" size="sm" />
         <div>
           <div class="event-meta">
             <strong>{{ message.author }}</strong><span
@@ -109,19 +104,19 @@ async function submit() {
     </ol>
     <div class="chat-composer">
       <form @submit.prevent="submit">
-        <label class="field"
-          >Message as {{ persona
-          }}<textarea
+        <UFormField :label="`Message as ${persona}`" class="chat-message-field">
+          <UTextarea
             v-model="draft"
             aria-label="Team message"
             maxlength="2000"
-            rows="3"
+            :rows="3"
             placeholder="Message #team-support…"
             :disabled="!ready || busy"
+            class="w-full"
             @keydown.ctrl.enter.prevent="submit"
             @keydown.meta.enter.prevent="submit"
           />
-        </label>
+        </UFormField>
         <p v-if="validation" class="error-message" role="alert">{{ validation }}</p>
         <div class="chat-compose-footer">
           <span>Demo chat · {{ draft.length }}/2000</span

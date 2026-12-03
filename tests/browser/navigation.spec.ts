@@ -1,17 +1,18 @@
 import { test, expect } from '@playwright/test'
+import { chooseOption } from './select'
 
 test('refresh and history preserve pages, filters, ticket selection, persona, and chat draft', async ({
   page,
 }) => {
   await page.goto('/chat')
   await expect(page.getByRole('heading', { name: 'team-support' })).toBeVisible()
-  await page.getByLabel('Demo persona', { exact: true }).selectOption('Sam Rivera')
+  await chooseOption(page, page.getByLabel('Demo persona', { exact: true }), 'Sam Rivera')
   await page
     .getByLabel('Team message', { exact: true })
     .fill('Keep this unsent draft through refresh.')
   await page.reload()
   await expect(page).toHaveURL(/\/chat$/)
-  await expect(page.getByLabel('Demo persona', { exact: true })).toHaveValue('Sam Rivera')
+  await expect(page.getByLabel('Demo persona', { exact: true })).toHaveText('Sam Rivera')
   await expect(page.getByLabel('Team message', { exact: true })).toHaveValue(
     'Keep this unsent draft through refresh.',
   )
@@ -25,16 +26,16 @@ test('refresh and history preserve pages, filters, ticket selection, persona, an
   await expect(page.getByRole('heading', { name: 'Casey Chen' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Open tickets', exact: true }).click()
-  await page.getByLabel('Filter by status', { exact: true }).selectOption('Pending')
+  await chooseOption(page, page.getByLabel('Filter by status', { exact: true }), 'Pending')
   await expect(page).toHaveURL(/status=Pending/)
-  await page.getByLabel('Filter by priority', { exact: true }).selectOption('Low')
+  await chooseOption(page, page.getByLabel('Filter by priority', { exact: true }), 'Low')
   await expect(page).toHaveURL(/priority=Low/)
   await page.getByLabel('Search tickets', { exact: true }).fill('printer')
   await expect(page).toHaveURL(/q=printer/)
   await page.reload()
   await expect(page.getByLabel('Search tickets', { exact: true })).toHaveValue('printer')
-  await expect(page.getByLabel('Filter by status', { exact: true })).toHaveValue('Pending')
-  await expect(page.getByLabel('Filter by priority', { exact: true })).toHaveValue('Low')
+  await expect(page.getByLabel('Filter by status', { exact: true })).toHaveText('Pending')
+  await expect(page.getByLabel('Filter by priority', { exact: true })).toHaveText('Low')
 
   await page.goBack()
   await expect(page).toHaveURL(/\/people\?q=Casey$/)
@@ -48,7 +49,7 @@ test('refresh and history preserve pages, filters, ticket selection, persona, an
   await expect(editor.getByLabel('Summary', { exact: true })).toHaveValue(
     'Shared printer queue is stuck',
   )
-  await expect(page.getByLabel('Demo persona', { exact: true })).toHaveValue('Sam Rivera')
+  await expect(page.getByLabel('Demo persona', { exact: true })).toHaveText('Sam Rivera')
   await page.goBack()
   await expect(editor).not.toBeVisible()
   await page.goForward()
@@ -68,7 +69,7 @@ test('direct queue URLs and pagination survive refresh', async ({ page }) => {
   await editor
     .getByLabel('Description', { exact: true })
     .fill('A fictional ticket used to verify the second page URL.')
-  await editor.getByLabel('Requester', { exact: true }).fill('Casey Chen')
+  await chooseOption(page, editor.getByLabel('Requester', { exact: true }), 'Casey Chen')
   await editor.getByRole('button', { name: 'Create ticket', exact: true }).click()
   await expect(editor).not.toBeVisible()
   await page.getByRole('button', { name: 'Next page', exact: true }).click()

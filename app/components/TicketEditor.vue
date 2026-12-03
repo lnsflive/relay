@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { X, Trash2, Send, MessageSquare, Clock3 } from '@lucide/vue'
+import { Send, MessageSquare, Clock3 } from '@lucide/vue'
 import {
   agents,
   categories,
@@ -11,6 +11,7 @@ import {
   type TicketFields,
 } from '~/domain/tickets'
 import { demoRequesters } from '~/data/seed'
+import type { FormSubmitEvent } from '@nuxt/ui'
 
 const props = defineProps<{
   ticket: Ticket | null
@@ -25,18 +26,11 @@ const emit = defineEmits<{
 }>()
 const fields = reactive(props.ticket ? ticketFieldsSchema.parse(props.ticket) : blankTicket())
 const note = ref('')
-const validation = ref('')
 const deleting = ref(false)
 const date = (value: string) =>
   new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-function submit() {
-  const result = ticketFieldsSchema.safeParse(fields)
-  if (!result.success) {
-    validation.value = result.error.issues.map((issue) => issue.message).join(' ')
-    return
-  }
-  validation.value = ''
-  emit('save', result.data, note.value)
+function submit(event: FormSubmitEvent<TicketFields>) {
+  emit('save', event.data, note.value)
 }
 </script>
 
@@ -55,77 +49,77 @@ function submit() {
           <p class="eyebrow">{{ ticket?.number ?? 'NEW REQUEST' }}</p>
           <h2 id="editor-title">{{ ticket ? 'Ticket workspace' : 'Create a ticket' }}</h2>
         </div>
-        <button
-          class="icon-button"
+        <UButton
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-x"
           aria-label="Close ticket"
           :disabled="busy"
           @click="emit('close')"
-        >
-          <X :size="21" />
-        </button>
+        />
       </header>
-      <form class="editor-form" @submit.prevent="submit">
+      <UForm class="editor-form" :schema="ticketFieldsSchema" :state="fields" @submit="submit">
         <div class="editor-scroll">
-          <p v-if="validation || error" class="error-message" role="alert">
-            {{ validation || error }}
-          </p>
-          <label class="field"
-            >Summary<input
+          <UAlert v-if="error" color="error" variant="subtle" :description="error" class="mb-5" />
+          <UFormField label="Summary" name="title" required class="editor-field">
+            <UInput
               v-model="fields.title"
-              name="title"
-              required
-              minlength="3"
+              aria-label="Summary"
               maxlength="140"
               placeholder="What needs attention?"
               autofocus
-          /></label>
-          <label class="field"
-            >Description<textarea
-              v-model="fields.description"
-              name="description"
-              required
-              minlength="10"
-              maxlength="5000"
-              rows="3"
-              placeholder="Describe the issue and what you have tried."
+              class="w-full"
             />
-          </label>
+          </UFormField>
+          <UFormField label="Description" name="description" required class="editor-field">
+            <UTextarea
+              v-model="fields.description"
+              aria-label="Description"
+              maxlength="5000"
+              :rows="3"
+              placeholder="Describe the issue and what you have tried."
+              class="w-full"
+            />
+          </UFormField>
           <div class="form-grid">
-            <label class="field"
-              >Requester<input
+            <UFormField label="Requester" name="requester" required class="editor-field">
+              <USelectMenu
                 v-model="fields.requester"
-                name="requester"
-                list="requesters"
-                required
-                minlength="2"
-                maxlength="80"
-                placeholder="Select or enter a fictional name" /><datalist id="requesters">
-                <option
-                  v-for="person in demoRequesters"
-                  :key="person.name"
-                  :value="person.name"
-                /></datalist
-            ></label>
-            <label class="field"
-              >Assigned to<select v-model="fields.assignee" name="assignee">
-                <option v-for="agent in agents" :key="agent">{{ agent }}</option>
-              </select></label
-            >
-            <label class="field"
-              >Status<select v-model="fields.status" name="status">
-                <option v-for="status in statuses" :key="status">{{ status }}</option>
-              </select></label
-            >
-            <label class="field"
-              >Priority<select v-model="fields.priority" name="priority">
-                <option v-for="priority in priorities" :key="priority">{{ priority }}</option>
-              </select></label
-            >
-            <label class="field"
-              >Category<select v-model="fields.category" name="category">
-                <option v-for="category in categories" :key="category">{{ category }}</option>
-              </select></label
-            >
+                :items="demoRequesters.map((person) => person.name)"
+                :search-input="false"
+                aria-label="Requester"
+                placeholder="Select a requester"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Assigned to" name="assignee" class="editor-field"
+              ><USelect
+                v-model="fields.assignee"
+                :items="[...agents]"
+                aria-label="Assigned to"
+                class="w-full"
+            /></UFormField>
+            <UFormField label="Status" name="status" class="editor-field"
+              ><USelect
+                v-model="fields.status"
+                :items="[...statuses]"
+                aria-label="Status"
+                class="w-full"
+            /></UFormField>
+            <UFormField label="Priority" name="priority" class="editor-field"
+              ><USelect
+                v-model="fields.priority"
+                :items="[...priorities]"
+                aria-label="Priority"
+                class="w-full"
+            /></UFormField>
+            <UFormField label="Category" name="category" class="editor-field"
+              ><USelect
+                v-model="fields.category"
+                :items="[...categories]"
+                aria-label="Category"
+                class="w-full"
+            /></UFormField>
           </div>
           <section v-if="ticket" class="conversation" aria-label="Ticket conversation">
             <h3>
@@ -138,14 +132,7 @@ function submit() {
                 :key="event.id"
                 :class="{ 'system-event': event.kind !== 'note' }"
               >
-                <div class="avatar small">
-                  {{
-                    event.author
-                      .split(' ')
-                      .map((word) => word[0])
-                      .join('')
-                  }}
-                </div>
+                <UAvatar :alt="event.author" size="xs" />
                 <div>
                   <div class="event-meta">
                     <strong>{{ event.author }}</strong><time :datetime="event.at">{{
@@ -156,16 +143,16 @@ function submit() {
                 </div>
               </li>
             </ol>
-            <label class="field"
-              >Reply as {{ persona
-              }}<textarea
+            <UFormField :label="`Reply as ${persona}`" name="note" class="editor-field">
+              <UTextarea
                 v-model="note"
-                name="note"
+                :aria-label="`Reply as ${persona}`"
                 maxlength="5000"
-                rows="3"
+                :rows="3"
                 placeholder="Add a reply to the conversation…"
+                class="w-full"
               />
-            </label>
+            </UFormField>
             <p class="field-hint">Your reply and field changes are saved together.</p>
           </section>
           <p v-else class="field-hint">
@@ -183,15 +170,16 @@ function submit() {
           </div>
         </div>
         <footer class="editor-footer">
-          <button
+          <UButton
             v-if="ticket && !deleting"
             type="button"
-            class="text-button danger"
+            color="error"
+            variant="ghost"
+            icon="i-lucide-trash-2"
             :disabled="busy"
             @click="deleting = true"
+            >Delete</UButton
           >
-            <Trash2 :size="16" /> Delete
-          </button>
           <div class="editor-actions">
             <UButton
               type="button"
@@ -207,7 +195,7 @@ function submit() {
             >
           </div>
         </footer>
-      </form>
+      </UForm>
     </template></USlideover
   >
 </template>

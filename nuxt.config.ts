@@ -15,7 +15,24 @@ export default defineNuxtConfig({
   icon: {
     provider: 'none',
     serverBundle: false,
-    clientBundle: { icons: ['lucide:x', 'lucide:check', 'lucide:loader-circle'] },
+    clientBundle: {
+      icons: [
+        'lucide:x',
+        'lucide:check',
+        'lucide:loader-circle',
+        'lucide:layout-grid',
+        'lucide:inbox',
+        'lucide:circle-dot',
+        'lucide:ticket-check',
+        'lucide:message-square',
+        'lucide:users',
+        'lucide:rotate-ccw',
+        'lucide:circle-help',
+        'lucide:trash-2',
+        'lucide:arrow-up-right',
+        'lucide:search',
+      ],
+    },
   },
   app: {
     head: {
