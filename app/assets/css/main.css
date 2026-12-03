@@ -15,7 +15,13 @@
 * {
   box-sizing: border-box;
 }
+html {
+  height: 100%;
+  overflow: hidden;
+}
 body {
+  height: 100dvh;
+  overflow: hidden;
   margin: 0;
   background: #f6f8f6;
   color: var(--ink);
@@ -52,7 +58,8 @@ button {
 }
 .desk-shell {
   display: flex;
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
 }
 .sidebar {
   width: 248px;
@@ -218,10 +225,15 @@ button {
   margin-top: 7px;
 }
 .main-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   min-width: 0;
   flex: 1;
+  overflow: hidden;
 }
 .topbar {
+  flex-shrink: 0;
   background: #fff;
   min-height: 79px;
   border-bottom: 1px solid var(--line);
@@ -299,9 +311,15 @@ button {
   border: 1px dashed #d9dfd8;
 }
 .workspace {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+}
+.workspace-content {
   max-width: 1560px;
   padding: 43px 42px;
-  margin: auto;
+  margin: 0 auto;
 }
 .page-heading {
   display: flex;
@@ -1001,7 +1019,7 @@ h2 {
   top: 12px;
 }
 @media (min-width: 1600px) {
-  .workspace {
+  .workspace-content {
     padding-top: 55px;
   }
   .ticket-table td {
@@ -1014,7 +1032,7 @@ h2 {
     width: 214px;
     padding-inline: 13px;
   }
-  .workspace {
+  .workspace-content {
     padding: 32px 24px;
   }
   .topbar {
@@ -1086,7 +1104,7 @@ h2 {
 }
 @media (max-width: 640px) {
   .desk-shell {
-    display: block;
+    flex-direction: column;
   }
   .sidebar {
     width: 100%;
@@ -1143,7 +1161,7 @@ h2 {
     max-width: 120px;
     font-size: 12px;
   }
-  .workspace {
+  .workspace-content {
     padding: 27px 17px;
   }
   .page-heading {

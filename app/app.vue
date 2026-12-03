@@ -215,272 +215,278 @@ const badgeClass = (value: string) => value.toLowerCase().replaceAll(' ', '-')
           </div>
         </header>
         <main id="main" class="workspace" tabindex="-1">
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">SERVICE DESK</p>
-              <h1>{{ view === 'People' ? 'Good people. Great support.' : 'Keep work moving.' }}</h1>
-              <p>
-                {{
-                  view === 'People'
-                    ? 'Meet the fictional team behind this workspace.'
-                    : 'A little less friction. A little more resolution.'
-                }}
-              </p>
+          <div class="workspace-content">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">SERVICE DESK</p>
+                <h1>
+                  {{ view === 'People' ? 'Good people. Great support.' : 'Keep work moving.' }}
+                </h1>
+                <p>
+                  {{
+                    view === 'People'
+                      ? 'Meet the fictional team behind this workspace.'
+                      : 'A little less friction. A little more resolution.'
+                  }}
+                </p>
+              </div>
+              <UButton v-if="view !== 'People'" size="lg" :disabled="!ready" @click="edit()"
+                ><Plus :size="17" />New ticket</UButton
+              >
             </div>
-            <UButton v-if="view !== 'People'" size="lg" :disabled="!ready" @click="edit()"
-              ><Plus :size="17" />New ticket</UButton
-            >
-          </div>
-          <div v-if="mode === 'session'" class="session-banner" role="status">
-            Browser storage is unavailable. You can still try everything, but changes will disappear
-            on reload.
-          </div>
-          <p v-if="error && !editing" class="error-message" role="alert">{{ error }}</p>
+            <div v-if="mode === 'session'" class="session-banner" role="status">
+              Browser storage is unavailable. You can still try everything, but changes will
+              disappear on reload.
+            </div>
+            <p v-if="error && !editing" class="error-message" role="alert">{{ error }}</p>
 
-          <template v-if="view !== 'People'">
-            <section class="metrics" aria-label="Ticket overview">
-              <button class="metric" @click="navigate('Open tickets')">
-                <div><span>Open tickets</span><Inbox :size="18" /></div>
-                <strong>{{ openTickets.length.toString().padStart(2, '0') }}</strong><small
-                  ><span class="metric-dot green" />Ready for the next step</small
-                >
-              </button>
-              <button class="metric" @click="showAttention">
-                <div><span>Needs attention</span><CircleDot :size="18" /></div>
-                <strong
-                  >{{ urgent.length.toString().padStart(2, '0')
-                  }}<span class="metric-caption">high / critical</span></strong
-                ><small><span class="metric-dot orange" />High and critical priority</small>
-              </button>
-              <button class="metric" @click="navigate('Unassigned')">
-                <div><span>Unassigned</span><Users :size="18" /></div>
-                <strong>{{ unassigned.length.toString().padStart(2, '0') }}</strong><small
-                  >Find the right person</small
-                >
-              </button>
-              <button class="metric" @click="navigate('Resolved')">
-                <div><span>Resolved</span><TicketCheck :size="18" /></div>
-                <strong>{{ resolved.length.toString().padStart(2, '0') }}</strong><small
-                  ><Check :size="13" />One less thing to worry about</small
-                >
-              </button>
-            </section>
+            <template v-if="view !== 'People'">
+              <section class="metrics" aria-label="Ticket overview">
+                <button class="metric" @click="navigate('Open tickets')">
+                  <div><span>Open tickets</span><Inbox :size="18" /></div>
+                  <strong>{{ openTickets.length.toString().padStart(2, '0') }}</strong><small
+                    ><span class="metric-dot green" />Ready for the next step</small
+                  >
+                </button>
+                <button class="metric" @click="showAttention">
+                  <div><span>Needs attention</span><CircleDot :size="18" /></div>
+                  <strong
+                    >{{ urgent.length.toString().padStart(2, '0')
+                    }}<span class="metric-caption">high / critical</span></strong
+                  ><small><span class="metric-dot orange" />High and critical priority</small>
+                </button>
+                <button class="metric" @click="navigate('Unassigned')">
+                  <div><span>Unassigned</span><Users :size="18" /></div>
+                  <strong>{{ unassigned.length.toString().padStart(2, '0') }}</strong><small
+                    >Find the right person</small
+                  >
+                </button>
+                <button class="metric" @click="navigate('Resolved')">
+                  <div><span>Resolved</span><TicketCheck :size="18" /></div>
+                  <strong>{{ resolved.length.toString().padStart(2, '0') }}</strong><small
+                    ><Check :size="13" />One less thing to worry about</small
+                  >
+                </button>
+              </section>
 
-            <section class="queue" aria-labelledby="queue-title">
+              <section class="queue" aria-labelledby="queue-title">
+                <div class="queue-heading">
+                  <div>
+                    <h2 id="queue-title">
+                      {{ view }} <span class="count-pill">{{ filtered.length }}</span>
+                    </h2>
+                    <p>The right information, all in one place.</p>
+                  </div>
+                  <label class="sort-control"
+                    ><ArrowDownUp :size="14" /><span class="sr-only">Sort tickets</span
+                    ><select v-model="sort" aria-label="Sort tickets">
+                      <option value="updated">Last updated</option>
+                      <option value="priority">Priority</option>
+                    </select></label
+                  >
+                </div>
+                <div class="toolbar">
+                  <label class="search"
+                    ><Search :size="17" /><input
+                      v-model="query"
+                      type="search"
+                      aria-label="Search tickets"
+                      placeholder="Search tickets, people, or keywords…"
+                  /></label>
+                  <div class="filters">
+                    <ListFilter :size="16" /><select v-model="status" aria-label="Filter by status">
+                      <option value="">All statuses</option>
+                      <option v-for="item in statuses" :key="item">{{ item }}</option></select
+                    ><select v-model="priority" aria-label="Filter by priority">
+                      <option value="">All priorities</option>
+                      <option value="attention">High & critical</option>
+                      <option v-for="item in priorities" :key="item">{{ item }}</option></select
+                    ><button
+                      v-if="query || status || priority"
+                      class="text-button"
+                      @click="clearFilters"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+                <div v-if="!ready" class="empty-state" role="status">Preparing your workspace…</div>
+                <div v-else-if="!filtered.length" class="empty-state">
+                  <Inbox :size="32" />
+                  <h3>
+                    {{
+                      tickets.length
+                        ? 'No tickets match this view.'
+                        : 'A clear desk. A fresh start.'
+                    }}
+                  </h3>
+                  <p>
+                    {{
+                      tickets.length
+                        ? 'Try another search or filter.'
+                        : 'Create a ticket or reset the demo to bring back the examples.'
+                    }}
+                  </p>
+                  <UButton variant="soft" @click="edit()"
+                    >Create a ticket<ArrowRight :size="15"
+                  /></UButton>
+                </div>
+                <div v-else class="table-scroll">
+                  <table class="ticket-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Ticket / summary</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Priority</th>
+                        <th scope="col">Assigned to</th>
+                        <th scope="col">Updated</th>
+                        <th scope="col"><span class="sr-only">Open ticket</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="ticket in visible" :key="ticket.id">
+                        <td>
+                          <button class="ticket-title" @click="edit(ticket)">
+                            <span class="ticket-number"
+                              >{{ ticket.number }}<span>{{ ticket.category }}</span></span
+                            ><strong>{{ ticket.title }}</strong>
+                          </button>
+                        </td>
+                        <td>
+                          <span :class="['status-badge', badgeClass(ticket.status)]"
+                            ><span />{{ ticket.status }}</span
+                          >
+                        </td>
+                        <td>
+                          <span :class="['priority-label', badgeClass(ticket.priority)]"
+                            ><span class="priority-bars"><i /><i /><i /></span
+                            >{{ ticket.priority }}</span
+                          >
+                        </td>
+                        <td>
+                          <div class="assignee">
+                            <span
+                              :class="[
+                                'avatar',
+                                'small',
+                                { unassigned: ticket.assignee === 'Unassigned' },
+                              ]"
+                              >{{
+                                ticket.assignee === 'Unassigned' ? '—' : initials(ticket.assignee)
+                              }}</span>{{ ticket.assignee }}
+                          </div>
+                        </td>
+                        <td class="updated-date">{{ shortDate(ticket.updatedAt) }}</td>
+                        <td>
+                          <button
+                            class="icon-button open-ticket"
+                            :aria-label="`Open ${ticket.number}`"
+                            @click="edit(ticket)"
+                          >
+                            <ArrowUpRight :size="17" />
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div v-if="ready && filtered.length" class="mobile-tickets">
+                  <article v-for="ticket in visible" :key="ticket.id" class="mobile-ticket">
+                    <button class="ticket-title" @click="edit(ticket)">
+                      <span class="ticket-number"
+                        >{{ ticket.number }}<span>{{ ticket.category }}</span></span
+                      ><strong>{{ ticket.title }}</strong>
+                    </button>
+                    <div class="mobile-ticket-meta">
+                      <span :class="['status-badge', badgeClass(ticket.status)]"
+                        ><span />{{ ticket.status }}</span
+                      ><span :class="['priority-label', badgeClass(ticket.priority)]">{{
+                        ticket.priority
+                      }}</span
+                      ><span>{{ ticket.assignee }}</span>
+                    </div>
+                  </article>
+                </div>
+                <footer class="queue-footer">
+                  <span
+                    >{{ filtered.length ? (page - 1) * 8 + 1 : 0 }}–{{
+                      Math.min(page * 8, filtered.length)
+                    }}
+                    of {{ filtered.length }} tickets</span
+                  >
+                  <div>
+                    <button
+                      class="icon-button"
+                      aria-label="Previous page"
+                      :disabled="page <= 1"
+                      @click="page--"
+                    >
+                      <ChevronLeft :size="16" /></button
+                    ><span>{{ page }} / {{ pages }}</span
+                    ><button
+                      class="icon-button"
+                      aria-label="Next page"
+                      :disabled="page >= pages"
+                      @click="page++"
+                    >
+                      <ChevronRight :size="16" />
+                    </button>
+                  </div>
+                </footer>
+              </section>
+              <div class="workspace-note">
+                <ShieldCheck :size="15" /><span
+                  >{{ mode === 'persistent' ? 'Saved on this browser' : 'Session only'
+                  }}<span class="note-divider">·</span>No real accounts, emails, or database
+                  connections.</span
+                ><button class="text-button" @click="aboutOpen = true">
+                  How this works<ArrowUpRight :size="13" />
+                </button>
+              </div>
+            </template>
+
+            <section v-else class="queue people-section" aria-label="Demo people">
               <div class="queue-heading">
                 <div>
-                  <h2 id="queue-title">
-                    {{ view }} <span class="count-pill">{{ filtered.length }}</span>
+                  <h2>
+                    People <span class="count-pill">{{ people.length }}</span>
                   </h2>
-                  <p>The right information, all in one place.</p>
+                  <p>Fictional personas. Switch agents using the menu above.</p>
                 </div>
-                <label class="sort-control"
-                  ><ArrowDownUp :size="14" /><span class="sr-only">Sort tickets</span
-                  ><select v-model="sort" aria-label="Sort tickets">
-                    <option value="updated">Last updated</option>
-                    <option value="priority">Priority</option>
-                  </select></label
-                >
               </div>
               <div class="toolbar">
                 <label class="search"
                   ><Search :size="17" /><input
                     v-model="query"
                     type="search"
-                    aria-label="Search tickets"
-                    placeholder="Search tickets, people, or keywords…"
+                    aria-label="Search people"
+                    placeholder="Find a person or team…"
                 /></label>
-                <div class="filters">
-                  <ListFilter :size="16" /><select v-model="status" aria-label="Filter by status">
-                    <option value="">All statuses</option>
-                    <option v-for="item in statuses" :key="item">{{ item }}</option></select
-                  ><select v-model="priority" aria-label="Filter by priority">
-                    <option value="">All priorities</option>
-                    <option value="attention">High & critical</option>
-                    <option v-for="item in priorities" :key="item">{{ item }}</option></select
-                  ><button
-                    v-if="query || status || priority"
-                    class="text-button"
-                    @click="clearFilters"
+              </div>
+              <div class="people-grid">
+                <article v-for="person in people" :key="person.name" class="person-card">
+                  <span class="avatar large">{{ initials(person.name) }}</span><span
+                    class="person-type"
+                    >{{ person.type }}</span
                   >
-                    Clear
-                  </button>
-                </div>
-              </div>
-              <div v-if="!ready" class="empty-state" role="status">Preparing your workspace…</div>
-              <div v-else-if="!filtered.length" class="empty-state">
-                <Inbox :size="32" />
-                <h3>
-                  {{
-                    tickets.length ? 'No tickets match this view.' : 'A clear desk. A fresh start.'
-                  }}
-                </h3>
-                <p>
-                  {{
-                    tickets.length
-                      ? 'Try another search or filter.'
-                      : 'Create a ticket or reset the demo to bring back the examples.'
-                  }}
-                </p>
-                <UButton variant="soft" @click="edit()"
-                  >Create a ticket<ArrowRight :size="15"
-                /></UButton>
-              </div>
-              <div v-else class="table-scroll">
-                <table class="ticket-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Ticket / summary</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Priority</th>
-                      <th scope="col">Assigned to</th>
-                      <th scope="col">Updated</th>
-                      <th scope="col"><span class="sr-only">Open ticket</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="ticket in visible" :key="ticket.id">
-                      <td>
-                        <button class="ticket-title" @click="edit(ticket)">
-                          <span class="ticket-number"
-                            >{{ ticket.number }}<span>{{ ticket.category }}</span></span
-                          ><strong>{{ ticket.title }}</strong>
-                        </button>
-                      </td>
-                      <td>
-                        <span :class="['status-badge', badgeClass(ticket.status)]"
-                          ><span />{{ ticket.status }}</span
-                        >
-                      </td>
-                      <td>
-                        <span :class="['priority-label', badgeClass(ticket.priority)]"
-                          ><span class="priority-bars"><i /><i /><i /></span
-                          >{{ ticket.priority }}</span
-                        >
-                      </td>
-                      <td>
-                        <div class="assignee">
-                          <span
-                            :class="[
-                              'avatar',
-                              'small',
-                              { unassigned: ticket.assignee === 'Unassigned' },
-                            ]"
-                            >{{
-                              ticket.assignee === 'Unassigned' ? '—' : initials(ticket.assignee)
-                            }}</span>{{ ticket.assignee }}
-                        </div>
-                      </td>
-                      <td class="updated-date">{{ shortDate(ticket.updatedAt) }}</td>
-                      <td>
-                        <button
-                          class="icon-button open-ticket"
-                          :aria-label="`Open ${ticket.number}`"
-                          @click="edit(ticket)"
-                        >
-                          <ArrowUpRight :size="17" />
-                        </button>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <div v-if="ready && filtered.length" class="mobile-tickets">
-                <article v-for="ticket in visible" :key="ticket.id" class="mobile-ticket">
-                  <button class="ticket-title" @click="edit(ticket)">
-                    <span class="ticket-number"
-                      >{{ ticket.number }}<span>{{ ticket.category }}</span></span
-                    ><strong>{{ ticket.title }}</strong>
-                  </button>
-                  <div class="mobile-ticket-meta">
-                    <span :class="['status-badge', badgeClass(ticket.status)]"
-                      ><span />{{ ticket.status }}</span
-                    ><span :class="['priority-label', badgeClass(ticket.priority)]">{{
-                      ticket.priority
-                    }}</span
-                    ><span>{{ ticket.assignee }}</span>
+                  <h3>{{ person.name }}</h3>
+                  <p>{{ person.role }}</p>
+                  <small>{{ person.team }}</small>
+                  <div>
+                    {{
+                      tickets.filter(
+                        (ticket) =>
+                          (ticket.assignee === person.name || ticket.requester === person.name) &&
+                          ticket.status !== 'Resolved',
+                      ).length
+                    }}
+                    open tickets
                   </div>
                 </article>
+                <p v-if="!people.length" class="empty-state">No people match your search.</p>
               </div>
-              <footer class="queue-footer">
-                <span
-                  >{{ filtered.length ? (page - 1) * 8 + 1 : 0 }}–{{
-                    Math.min(page * 8, filtered.length)
-                  }}
-                  of {{ filtered.length }} tickets</span
-                >
-                <div>
-                  <button
-                    class="icon-button"
-                    aria-label="Previous page"
-                    :disabled="page <= 1"
-                    @click="page--"
-                  >
-                    <ChevronLeft :size="16" /></button
-                  ><span>{{ page }} / {{ pages }}</span
-                  ><button
-                    class="icon-button"
-                    aria-label="Next page"
-                    :disabled="page >= pages"
-                    @click="page++"
-                  >
-                    <ChevronRight :size="16" />
-                  </button>
-                </div>
-              </footer>
             </section>
-            <div class="workspace-note">
-              <ShieldCheck :size="15" /><span
-                >{{ mode === 'persistent' ? 'Saved on this browser' : 'Session only'
-                }}<span class="note-divider">·</span>No real accounts, emails, or database
-                connections.</span
-              ><button class="text-button" @click="aboutOpen = true">
-                How this works<ArrowUpRight :size="13" />
-              </button>
-            </div>
-          </template>
-
-          <section v-else class="queue people-section" aria-label="Demo people">
-            <div class="queue-heading">
-              <div>
-                <h2>
-                  People <span class="count-pill">{{ people.length }}</span>
-                </h2>
-                <p>Fictional personas. Switch agents using the menu above.</p>
-              </div>
-            </div>
-            <div class="toolbar">
-              <label class="search"
-                ><Search :size="17" /><input
-                  v-model="query"
-                  type="search"
-                  aria-label="Search people"
-                  placeholder="Find a person or team…"
-              /></label>
-            </div>
-            <div class="people-grid">
-              <article v-for="person in people" :key="person.name" class="person-card">
-                <span class="avatar large">{{ initials(person.name) }}</span><span
-                  class="person-type"
-                  >{{ person.type }}</span
-                >
-                <h3>{{ person.name }}</h3>
-                <p>{{ person.role }}</p>
-                <small>{{ person.team }}</small>
-                <div>
-                  {{
-                    tickets.filter(
-                      (ticket) =>
-                        (ticket.assignee === person.name || ticket.requester === person.name) &&
-                        ticket.status !== 'Resolved',
-                    ).length
-                  }}
-                  open tickets
-                </div>
-              </article>
-              <p v-if="!people.length" class="empty-state">No people match your search.</p>
-            </div>
-          </section>
+          </div>
         </main>
       </div>
     </div>
