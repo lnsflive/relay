@@ -8,7 +8,26 @@ The UI uses Nuxt UI components for navigation, ticket tables, pagination, form v
 
 The workspace starts with eight fictional tickets, eleven fictional people, eight assets, four services, ticket conversation histories, and a seeded team chat. Visitors can create, search, filter, assign, edit, discuss, resolve, and delete tickets. A persona menu simulates three support agents in ticket replies and standalone team chat. Reset restores the sample workspace, including chat messages and ticket relationships.
 
-## Screenshots
+<!-- original-version -->
+## Original version
+
+<img src="docs/screenshots/original/ss1.png" alt="Original CRUD-APP interface" width="320" />
+
+Earlier screenshots are preserved here; current screenshots remain below.
+
+<details>
+<summary>More original screenshots</summary>
+
+<img src="docs/screenshots/original/ss2.png" alt="Original CRUD-APP screenshot 2" width="720" />
+
+<img src="docs/screenshots/original/ss3.png" alt="Original CRUD-APP screenshot 3" width="720" />
+
+<img src="docs/screenshots/original/ss4.png" alt="Original CRUD-APP screenshot 4" width="720" />
+
+</details>
+<!-- /original-version -->
+
+## Current screenshots
 
 The screenshots show the fictional sample workspace. Each visitor gets an independent copy in their browser.
 
