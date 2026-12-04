@@ -11,7 +11,7 @@ test('URL query validation restores supported filters and rejects malformed valu
       sort: 'priority',
       page: '2',
     }),
-    { q: 'printer', status: 'Pending', priority: 'Low', sort: 'priority', page: 2 },
+    { view: 'all', q: 'printer', status: 'Pending', priority: 'Low', sort: 'priority', page: 2 },
   )
   assert.deepEqual(
     workspaceQuerySchema.parse({
@@ -20,8 +20,8 @@ test('URL query validation restores supported filters and rejects malformed valu
       priority: 'bogus',
       page: '-3',
     }),
-    { q: '', status: '', priority: '', sort: 'updated', page: 1 },
+    { view: 'all', q: '', status: '', priority: '', sort: 'updated', page: 1 },
   )
   assert.equal(viewPath('Team chat'), '/chat')
-  assert.equal(viewPath('Unassigned'), '/tickets/unassigned')
+  assert.equal(viewPath('Tickets'), '/tickets')
 })

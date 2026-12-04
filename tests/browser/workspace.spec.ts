@@ -91,7 +91,7 @@ test('visitors can create, discuss, revise, reload, delete, and reset tickets', 
   await expect(page.getByRole('button', { name: /VPN disconnects/ })).toBeVisible()
   await page.getByRole('link', { name: 'People', exact: false }).click()
   await expect(page.getByRole('heading', { name: 'Alex Morgan' })).toBeVisible()
-  await page.getByRole('link', { name: 'All tickets', exact: false }).click()
+  await page.getByRole('link', { name: 'Tickets', exact: false }).click()
   await page.getByRole('button', { name: 'New ticket', exact: true }).click()
   const editor = page.getByRole('dialog', { name: 'Create a ticket' })
   await editor.getByLabel('Summary', { exact: true }).fill('Browser test ticket')

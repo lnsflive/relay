@@ -8,16 +8,13 @@ The workspace starts with eight fictional tickets, eleven fictional people, tick
 
 ## Workspace URLs
 
-| URL                   | View                |
-| --------------------- | ------------------- |
-| `/tickets`            | All tickets         |
-| `/tickets/open`       | Open tickets        |
-| `/tickets/unassigned` | Unassigned requests |
-| `/tickets/resolved`   | Resolved tickets    |
-| `/chat`               | Team chat           |
-| `/people`             | Demo people         |
+| URL        | View        |
+| ---------- | ----------- |
+| `/tickets` | Tickets     |
+| `/chat`    | Team chat   |
+| `/people`  | Demo people |
 
-The root URL redirects to `/tickets`. Search, status, priority, sort order, pagination, and the open ticket are encoded in query parameters. For example, `/tickets/open?status=Pending&priority=Low&q=printer&ticket=SD-1044` opens a filtered queue with the printer ticket selected. Refresh and browser back/forward restore those views. A ticket link can only open a record present in that visitor's browser workspace.
+The root URL redirects to `/tickets`. All, Open, Unassigned, and Resolved are quick filters on that one table. The quick filter, search, status, priority, sort order, pagination, and open ticket are encoded in query parameters. For example, `/tickets?view=open&status=Pending&priority=Low&q=printer&ticket=SD-1044` opens a filtered queue with the printer ticket selected. Refresh and browser back/forward restore those filters. A ticket link can only open a record present in that visitor's browser workspace.
 
 The selected demo persona is remembered in localStorage. An unsent team chat draft is saved in sessionStorage for its browser tab. Saved tickets and chat messages remain in IndexedDB.
 

@@ -4,6 +4,8 @@ export const statuses = ['New', 'In progress', 'Pending', 'Resolved'] as const
 export const priorities = ['Critical', 'High', 'Medium', 'Low'] as const
 export const categories = ['Hardware', 'Software', 'Network', 'Access', 'Service request'] as const
 export const agents = ['Unassigned', 'Alex Morgan', 'Sam Rivera', 'Jordan Lee'] as const
+export const ticketQueues = ['all', 'open', 'unassigned', 'resolved'] as const
+export type TicketQueue = (typeof ticketQueues)[number]
 
 export const ticketFieldsSchema = z.object({
   title: z.string().trim().min(3, 'Use at least 3 characters for the title.').max(140),
@@ -99,15 +101,15 @@ export function filterTickets(
   query: string,
   status: string,
   priority: string,
-  view: string,
+  view: TicketQueue,
 ) {
   const term = query.trim().toLowerCase()
   return tickets.filter((ticket) => {
     const matchesView =
-      view === 'All tickets' ||
-      (view === 'Open tickets' && ticket.status !== 'Resolved') ||
-      (view === 'Unassigned' && ticket.assignee === 'Unassigned' && ticket.status !== 'Resolved') ||
-      (view === 'Resolved' && ticket.status === 'Resolved')
+      view === 'all' ||
+      (view === 'open' && ticket.status !== 'Resolved') ||
+      (view === 'unassigned' && ticket.assignee === 'Unassigned' && ticket.status !== 'Resolved') ||
+      (view === 'resolved' && ticket.status === 'Resolved')
     const matchesPriority =
       !priority ||
       (priority === 'attention'

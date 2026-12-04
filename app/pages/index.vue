@@ -40,7 +40,7 @@ const { tickets, messages, ready, busy, mode, error, persona, save, remove, rese
 const view = computed(
   () =>
     workspaceRoutes.find((item) => item.path === route.value.path.replace(/\/$/, ''))?.view ??
-    'All tickets',
+    'Tickets',
 )
 const urlState = computed(() => workspaceQuerySchema.parse(route.value.query))
 function updateQuery(patch: LocationQueryRaw) {
@@ -83,21 +83,12 @@ const aboutOpen = ref(false)
 const toast = useToast()
 const navigation = computed<NavigationMenuItem[]>(() => [
   {
-    label: 'All tickets',
+    label: 'Tickets',
     to: '/tickets',
     icon: 'i-lucide-layout-grid',
     badge: tickets.value.length,
     exact: true,
   },
-  { label: 'Open tickets', to: '/tickets/open', icon: 'i-lucide-inbox', exact: true },
-  {
-    label: 'Unassigned',
-    to: '/tickets/unassigned',
-    icon: 'i-lucide-circle-dot',
-    badge: unassigned.value.length,
-    exact: true,
-  },
-  { label: 'Resolved', to: '/tickets/resolved', icon: 'i-lucide-ticket-check', exact: true },
   { label: 'Team chat', to: '/chat', icon: 'i-lucide-message-square', exact: true },
   {
     label: 'People',
@@ -142,8 +133,26 @@ const urgent = computed(() =>
   openTickets.value.filter((ticket) => ['Critical', 'High'].includes(ticket.priority)),
 )
 const resolved = computed(() => tickets.value.filter((ticket) => ticket.status === 'Resolved'))
+const queue = computed(() => urlState.value.view)
+const quickFilters = computed(() => [
+  { label: 'All', value: 'all', badge: tickets.value.length },
+  { label: 'Open', value: 'open', badge: openTickets.value.length },
+  { label: 'Unassigned', value: 'unassigned', badge: unassigned.value.length },
+  { label: 'Resolved', value: 'resolved', badge: resolved.value.length },
+])
+function setQueue(value: string | number) {
+  const selected = workspaceQuerySchema.shape.view.parse(value)
+  return router.push({
+    path: '/tickets',
+    query: {
+      ...route.value.query,
+      view: selected === 'all' ? undefined : selected,
+      page: undefined,
+    },
+  })
+}
 const filtered = computed(() =>
-  filterTickets(tickets.value, query.value, status.value, priority.value, view.value).sort(
+  filterTickets(tickets.value, query.value, status.value, priority.value, queue.value).sort(
     (a, b) => {
       if (sort.value === 'priority')
         return (
@@ -200,7 +209,13 @@ function showAttention() {
   return router.push({ path: '/tickets', query: { priority: 'attention' } })
 }
 function clearFilters() {
-  return updateQuery({ q: undefined, status: undefined, priority: undefined, page: undefined })
+  return updateQuery({
+    view: undefined,
+    q: undefined,
+    status: undefined,
+    priority: undefined,
+    page: undefined,
+  })
 }
 function edit(ticket: Ticket | null = null) {
   error.value = ''
@@ -232,7 +247,7 @@ async function deleteTicket(ticket: Ticket) {
 async function resetDemo() {
   if (await reset()) {
     resetOpen.value = false
-    navigate('All tickets')
+    navigate('Tickets')
     toast.add({
       title: 'Demo reset',
       description: 'The sample tickets and conversations are back.',
@@ -376,7 +391,7 @@ const shortDate = (value: string) =>
             />
             <template v-else-if="view !== 'People'">
               <section class="metrics" aria-label="Ticket overview">
-                <button class="metric" @click="navigate('Open tickets')">
+                <button class="metric" @click="setQueue('open')">
                   <div><span>Open tickets</span><Inbox :size="18" /></div>
                   <strong>{{ openTickets.length.toString().padStart(2, '0') }}</strong><small
                     ><span class="metric-dot green" />Ready for the next step</small
@@ -389,13 +404,13 @@ const shortDate = (value: string) =>
                     }}<span class="metric-caption">high / critical</span></strong
                   ><small><span class="metric-dot orange" />High and critical priority</small>
                 </button>
-                <button class="metric" @click="navigate('Unassigned')">
+                <button class="metric" @click="setQueue('unassigned')">
                   <div><span>Unassigned</span><Users :size="18" /></div>
                   <strong>{{ unassigned.length.toString().padStart(2, '0') }}</strong><small
                     >Find the right person</small
                   >
                 </button>
-                <button class="metric" @click="navigate('Resolved')">
+                <button class="metric" @click="setQueue('resolved')">
                   <div><span>Resolved</span><TicketCheck :size="18" /></div>
                   <strong>{{ resolved.length.toString().padStart(2, '0') }}</strong><small
                     ><Check :size="13" />One less thing to worry about</small
@@ -418,6 +433,17 @@ const shortDate = (value: string) =>
                     aria-label="Sort tickets"
                     variant="ghost"
                     class="w-40"
+                  />
+                </div>
+                <div class="quick-filters">
+                  <UTabs
+                    :model-value="queue"
+                    :items="quickFilters"
+                    :content="false"
+                    variant="link"
+                    :ui="{ list: 'min-w-max', trigger: 'shrink-0' }"
+                    aria-label="Ticket quick filters"
+                    @update:model-value="setQueue"
                   />
                 </div>
                 <div class="toolbar">
@@ -458,7 +484,7 @@ const shortDate = (value: string) =>
                       "
                     />
                     <UButton
-                      v-if="query || status || priority"
+                      v-if="queue !== 'all' || query || status || priority"
                       variant="ghost"
                       color="neutral"
                       @click="clearFilters"

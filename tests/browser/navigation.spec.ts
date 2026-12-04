@@ -1,6 +1,27 @@
 import { test, expect } from '@playwright/test'
 import { chooseOption } from './select'
 
+test('ticket quick filters operate on one table and combine with other filters', async ({
+  page,
+}) => {
+  await page.goto('/tickets')
+  await expect(page.getByRole('link', { name: 'Open tickets', exact: true })).toHaveCount(0)
+  await page.getByRole('tab', { name: /^Unassigned/ }).click()
+  await expect(page).toHaveURL(/\/tickets\?view=unassigned$/)
+  await expect(page.locator('table tbody tr')).toHaveCount(2)
+  await page.reload()
+  await expect(page.getByRole('tab', { name: /^Unassigned/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await chooseOption(page, page.getByLabel('Filter by status', { exact: true }), 'Pending')
+  await expect(page.getByText('No tickets match this view.', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Clear', exact: true }).click()
+  await expect(page).toHaveURL(/\/tickets$/)
+  await expect(page.getByRole('tab', { name: /^All/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('table tbody tr')).toHaveCount(8)
+})
+
 test('refresh and history preserve pages, filters, ticket selection, persona, and chat draft', async ({
   page,
 }) => {
@@ -25,7 +46,8 @@ test('refresh and history preserve pages, filters, ticket selection, persona, an
   await expect(page.getByLabel('Search people', { exact: true })).toHaveValue('Casey')
   await expect(page.getByRole('heading', { name: 'Casey Chen' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Open tickets', exact: true }).click()
+  await page.getByRole('link', { name: 'Tickets', exact: false }).click()
+  await page.getByRole('tab', { name: /^Open/ }).click()
   await chooseOption(page, page.getByLabel('Filter by status', { exact: true }), 'Pending')
   await expect(page).toHaveURL(/status=Pending/)
   await chooseOption(page, page.getByLabel('Filter by priority', { exact: true }), 'Low')
@@ -38,8 +60,12 @@ test('refresh and history preserve pages, filters, ticket selection, persona, an
   await expect(page.getByLabel('Filter by priority', { exact: true })).toHaveText('Low')
 
   await page.goBack()
+  await expect(page).toHaveURL(/\/tickets$/)
+  await expect(page.getByRole('tab', { name: /^All/ })).toHaveAttribute('aria-selected', 'true')
+  await page.goBack()
   await expect(page).toHaveURL(/\/people\?q=Casey$/)
   await expect(page.getByRole('heading', { name: 'Casey Chen' })).toBeVisible()
+  await page.goForward()
   await page.goForward()
   await expect(page.getByLabel('Search tickets', { exact: true })).toHaveValue('printer')
   await page.getByRole('button', { name: /Shared printer queue is stuck/ }).click()
@@ -59,10 +85,14 @@ test('refresh and history preserve pages, filters, ticket selection, persona, an
 })
 
 test('direct queue URLs and pagination survive refresh', async ({ page }) => {
-  await page.goto('/tickets/resolved')
-  await expect(page.getByRole('heading', { name: 'Resolved', exact: false })).toBeVisible()
+  await page.goto('/tickets?view=resolved')
+  await expect(page.getByRole('tab', { name: /^Resolved/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(page).toHaveURL(/\/tickets\?view=resolved$/)
   await expect(page.getByRole('button', { name: /Calendar sync restored/ })).toBeVisible()
-  await page.getByRole('link', { name: 'All tickets', exact: false }).click()
+  await page.getByRole('link', { name: 'Tickets', exact: false }).click()
   await page.getByRole('button', { name: 'New ticket', exact: true }).click()
   const editor = page.getByRole('dialog', { name: 'Create a ticket' })
   await editor.getByLabel('Summary', { exact: true }).fill('A ninth ticket for pagination')

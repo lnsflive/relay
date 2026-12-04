@@ -1142,3 +1142,13 @@ h2 {
     gap: 12px;
   }
 }
+
+.quick-filters {
+  padding: 0 23px 18px;
+  overflow-x: auto;
+}
+@media (max-width: 640px) {
+  .quick-filters {
+    padding-inline: 15px;
+  }
+}
