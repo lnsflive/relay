@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import { Send, MessageSquare, Clock3 } from '@lucide/vue'
 import {
-  agents,
   categories,
   priorities,
   statuses,
   ticketFieldsSchema,
+  ticketFormSchema,
   blankTicket,
   type Ticket,
   type TicketFields,
 } from '~/domain/tickets'
-import { demoRequesters } from '~/data/seed'
 import type { FormSubmitEvent } from '@nuxt/ui'
-import { assets, services } from '~/domain/catalog'
+import type { Catalog } from '~/domain/catalog'
 
 const props = defineProps<{
+  catalog: Catalog
+  defaultAssignee: string
   ticket: Ticket | null
   busy: boolean
   error: string
@@ -25,27 +26,33 @@ const emit = defineEmits<{
   save: [fields: TicketFields, note: string]
   remove: [ticket: Ticket]
 }>()
-const fields = reactive(props.ticket ? ticketFieldsSchema.parse(props.ticket) : blankTicket())
+const fields = reactive(
+  props.ticket
+    ? ticketFieldsSchema.parse(props.ticket)
+    : { ...blankTicket(), assignee: props.defaultAssignee },
+)
 const note = ref('')
-const deleting = ref(false)
-const serviceItems = [
+const schema = computed(() => ticketFormSchema(props.catalog))
+const assets = computed(() => props.catalog.assets)
+const services = computed(() => props.catalog.services)
+const serviceItems = computed(() => [
   { label: 'No linked service', value: 'none' },
-  ...services.map((service) => ({ label: service.name, value: service.id })),
-]
+  ...services.value.map((service) => ({ label: service.name, value: service.id })),
+])
 const assetItems = computed(() => [
   { label: 'No linked asset', value: 'none' },
-  ...assets
+  ...assets.value
     .filter((asset) => !fields.serviceId || asset.serviceId === fields.serviceId)
     .map((asset) => ({ label: `${asset.tag} · ${asset.name}`, value: asset.id })),
 ])
 function changeService(value: string) {
-  const service = services.find((item) => item.id === value)
+  const service = services.value.find((item) => item.id === value)
   fields.serviceId = service?.id ?? null
-  if (assets.find((asset) => asset.id === fields.assetId)?.serviceId !== fields.serviceId)
+  if (assets.value.find((asset) => asset.id === fields.assetId)?.serviceId !== fields.serviceId)
     fields.assetId = null
 }
 function changeAsset(value: string) {
-  const asset = assets.find((item) => item.id === value)
+  const asset = assets.value.find((item) => item.id === value)
   fields.assetId = asset?.id ?? null
   if (asset) fields.serviceId = asset.serviceId
 }
@@ -80,7 +87,7 @@ function submit(event: FormSubmitEvent<TicketFields>) {
           @click="emit('close')"
         />
       </header>
-      <UForm class="editor-form" :schema="ticketFieldsSchema" :state="fields" @submit="submit">
+      <UForm class="editor-form" :schema="schema" :state="fields" @submit="submit">
         <div class="editor-scroll">
           <UAlert v-if="error" color="error" variant="subtle" :description="error" class="mb-5" />
           <UFormField label="Summary" name="title" required class="editor-field">
@@ -107,7 +114,7 @@ function submit(event: FormSubmitEvent<TicketFields>) {
             <UFormField label="Requester" name="requester" required class="editor-field">
               <USelectMenu
                 v-model="fields.requester"
-                :items="demoRequesters.map((person) => person.name)"
+                :items="catalog.people.map((person) => person.name)"
                 :search-input="false"
                 aria-label="Requester"
                 placeholder="Select a requester"
@@ -117,7 +124,12 @@ function submit(event: FormSubmitEvent<TicketFields>) {
             <UFormField label="Assigned to" name="assignee" class="editor-field"
               ><USelect
                 v-model="fields.assignee"
-                :items="[...agents]"
+                :items="[
+                  'Unassigned',
+                  ...catalog.people
+                    .filter((person) => person.type === 'Agent')
+                    .map((person) => person.name),
+                ]"
                 aria-label="Assigned to"
                 class="w-full"
             /></UFormField>
@@ -222,26 +234,16 @@ function submit(event: FormSubmitEvent<TicketFields>) {
           <p v-else class="field-hint">
             <Clock3 :size="15" /> Activity is recorded automatically after you create the ticket.
           </p>
-          <div v-if="deleting && ticket" class="delete-confirm" role="alert">
-            <strong>Delete {{ ticket.number }} and its conversation?</strong>
-            <p>This only affects your browser demo.</p>
-            <UButton color="error" :disabled="busy" @click="emit('remove', ticket)"
-              >Delete ticket</UButton
-            >
-            <UButton color="neutral" variant="ghost" :disabled="busy" @click="deleting = false"
-              >Keep ticket</UButton
-            >
-          </div>
         </div>
         <footer class="editor-footer">
           <UButton
-            v-if="ticket && !deleting"
+            v-if="ticket"
             type="button"
             color="error"
             variant="ghost"
             icon="i-lucide-trash-2"
             :disabled="busy"
-            @click="deleting = true"
+            @click="ticket && emit('remove', ticket)"
             >Delete</UButton
           >
           <div class="editor-actions">

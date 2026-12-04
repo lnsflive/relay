@@ -2,10 +2,10 @@ import 'fake-indexeddb/auto'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { openDB } from 'idb'
-import { seedTickets } from '../app/data/seed.ts'
+import { seedTickets, seedCatalog } from '../app/data/seed.ts'
 import { assets, services } from '../app/domain/catalog.ts'
 import { operationsSummary, serviceHealth, assetTickets } from '../app/domain/operations.ts'
-import { reviseTicket, ticketFieldsSchema } from '../app/domain/tickets.ts'
+import { reviseTicket, ticketFormSchema } from '../app/domain/tickets.ts'
 import { openDesk } from '../app/data/store.ts'
 
 test('seed relationships resolve to real records and reject inconsistent service/asset pairs', () => {
@@ -19,10 +19,13 @@ test('seed relationships resolve to real records and reject inconsistent service
   const ticket = tickets.find((item) => item.number === 'SD-1042')
   assert.ok(ticket)
   assert.equal(
-    ticketFieldsSchema.safeParse({ ...ticket, serviceId: 'svc-reporting' }).success,
+    ticketFormSchema(seedCatalog()).safeParse({ ...ticket, serviceId: 'svc-reporting' }).success,
     false,
   )
-  assert.equal(ticketFieldsSchema.safeParse({ ...ticket, assetId: 'missing-asset' }).success, false)
+  assert.equal(
+    ticketFormSchema(seedCatalog()).safeParse({ ...ticket, assetId: 'missing-asset' }).success,
+    false,
+  )
   assert.equal(assetTickets('ast-vpn', tickets).length, 1)
 })
 

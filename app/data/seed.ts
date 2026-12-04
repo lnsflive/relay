@@ -1,5 +1,5 @@
 import { ticketSchema, type Ticket } from '../domain/tickets.ts'
-import { seedRelationships } from '../domain/catalog.ts'
+import { assets, services, catalogSchema, seedRelationships } from '../domain/catalog.ts'
 import { chatMessageSchema, type ChatMessage } from '../domain/chat.ts'
 
 export function seedChat(now = new Date()): ChatMessage[] {
@@ -219,4 +219,20 @@ export function seedTickets(now = new Date()): Ticket[] {
       })
     },
   )
+}
+
+export function seedCatalog() {
+  return catalogSchema.parse({
+    revision: crypto.randomUUID(),
+    assets,
+    services,
+    people: [
+      ...demoAgents.map((person, index) => ({ ...person, id: `agent-${index}`, type: 'Agent' })),
+      ...demoRequesters.map((person, index) => ({
+        ...person,
+        id: `requester-${index}`,
+        type: 'Requester',
+      })),
+    ],
+  })
 }

@@ -1,10 +1,21 @@
 import { openDesk, type DeskStore } from '~/data/store'
-import { demoAgents, seedChat, seedTickets } from '~/data/seed'
+import { seedChat, seedTickets, seedCatalog } from '~/data/seed'
 import { createMessage, type ChatMessage } from '~/domain/chat'
-import { createTicket, reviseTicket, type Ticket, type TicketFields } from '~/domain/tickets'
+import {
+  createTicket,
+  reviseTicket,
+  ticketFormSchema,
+  type Ticket,
+  type TicketFields,
+} from '~/domain/tickets'
+
+import { applyCatalogChange, type CatalogChange } from '~/domain/catalogChanges'
+import { ZodError } from 'zod'
 
 export function useDesk() {
   const tickets = ref<Ticket[]>([])
+  const catalog = ref(seedCatalog())
+  const agents = computed(() => catalog.value.people.filter((person) => person.type === 'Agent'))
   const messages = ref<ChatMessage[]>([])
   const ready = ref(false)
   const busy = ref(false)
@@ -16,9 +27,14 @@ export function useDesk() {
 
   async function refresh() {
     if (store) {
-      const [nextTickets, nextMessages] = await Promise.all([store.load(), store.loadChat()])
+      const [nextTickets, nextMessages, nextCatalog] = await Promise.all([
+        store.load(),
+        store.loadChat(),
+        store.loadCatalog(),
+      ])
       tickets.value = nextTickets
       messages.value = nextMessages
+      catalog.value = nextCatalog
     }
   }
   async function sync() {
@@ -29,10 +45,9 @@ export function useDesk() {
     }
   }
   onMounted(async () => {
+    let savedPersona: string | null = null
     try {
-      const savedPersona = localStorage.getItem('relay-demo-persona')
-      if (demoAgents.some((agent) => agent.name === savedPersona) && savedPersona)
-        persona.value = savedPersona
+      savedPersona = localStorage.getItem('relay-demo-persona')
     } catch {
       /* Browser storage can be disabled. */
     }
@@ -46,12 +61,17 @@ export function useDesk() {
       tickets.value = seedTickets()
       messages.value = seedChat()
     }
+    if (savedPersona && agents.value.some((agent) => agent.name === savedPersona))
+      persona.value = savedPersona
     ready.value = true
     if (typeof BroadcastChannel !== 'undefined') {
       channel = new BroadcastChannel('relay-demo-changes')
       channel.onmessage = sync
     }
     window.addEventListener('focus', sync)
+  })
+  watch(agents, (value) => {
+    if (!value.some((agent) => agent.name === persona.value)) persona.value = value[0]?.name ?? ''
   })
   watch(persona, (value) => {
     try {
@@ -77,7 +97,11 @@ export function useDesk() {
       return true
     } catch (cause) {
       error.value =
-        cause instanceof Error ? cause.message : 'The change could not be saved. Please try again.'
+        cause instanceof ZodError
+          ? cause.issues.map((issue) => issue.message).join(' ')
+          : cause instanceof Error
+            ? cause.message
+            : 'The change could not be saved. Please try again.'
       return false
     } finally {
       busy.value = false
@@ -86,6 +110,7 @@ export function useDesk() {
 
   function save(fields: TicketFields, original: Ticket | null, note: string) {
     return mutate(async () => {
+      ticketFormSchema(catalog.value).parse(fields)
       const now = new Date().toISOString()
       const ticket = original
         ? reviseTicket(original, fields, note, now, persona.value)
@@ -106,6 +131,22 @@ export function useDesk() {
       else {
         tickets.value = seedTickets()
         messages.value = seedChat()
+        catalog.value = seedCatalog()
+      }
+    })
+  }
+  function changeCatalog(change: CatalogChange, expectedRevision: string) {
+    return mutate(async () => {
+      if (store) await store.changeCatalog(change, expectedRevision, persona.value)
+      else {
+        const next = applyCatalogChange(
+          toRaw(catalog.value),
+          toRaw(tickets.value),
+          change,
+          persona.value,
+        )
+        catalog.value = next.catalog
+        tickets.value = next.tickets
       }
     })
   }
@@ -116,5 +157,20 @@ export function useDesk() {
       else messages.value = [...messages.value, message]
     })
   }
-  return { tickets, messages, ready, busy, mode, error, persona, save, remove, reset, send }
+  return {
+    catalog,
+    agents,
+    changeCatalog,
+    tickets,
+    messages,
+    ready,
+    busy,
+    mode,
+    error,
+    persona,
+    save,
+    remove,
+    reset,
+    send,
+  }
 }

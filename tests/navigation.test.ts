@@ -12,7 +12,8 @@ test('URL query validation restores supported filters and rejects malformed valu
       page: '2',
     }),
     {
-      layout: 'table',
+      scope: 'mine',
+      direction: 'desc',
       inventory: 'assets',
       asset: '',
       service: '',
@@ -32,7 +33,8 @@ test('URL query validation restores supported filters and rejects malformed valu
       page: '-3',
     }),
     {
-      layout: 'table',
+      scope: 'mine',
+      direction: 'desc',
       inventory: 'assets',
       asset: '',
       service: '',

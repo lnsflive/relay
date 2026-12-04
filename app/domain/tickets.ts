@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { assets, services } from './catalog.ts'
+import type { Catalog } from './catalog.ts'
 
 export const statuses = ['New', 'In progress', 'Pending', 'Resolved'] as const
 export const priorities = ['Critical', 'High', 'Medium', 'Low'] as const
@@ -8,38 +8,36 @@ export const agents = ['Unassigned', 'Alex Morgan', 'Sam Rivera', 'Jordan Lee'] 
 export const ticketQueues = ['all', 'open', 'unassigned', 'resolved'] as const
 export type TicketQueue = (typeof ticketQueues)[number]
 
-export const ticketFieldsSchema = z
-  .object({
-    title: z.string().trim().min(3, 'Use at least 3 characters for the title.').max(140),
-    description: z
-      .string()
-      .trim()
-      .min(10, 'Add a description of at least 10 characters.')
-      .max(5000),
-    requester: z.string().trim().min(2, 'Add a requester name.').max(80),
-    status: z.enum(statuses),
-    priority: z.enum(priorities),
-    category: z.enum(categories),
-    assignee: z.enum(agents),
-    assetId: z
-      .enum(assets.map((asset) => asset.id))
-      .nullable()
-      .default(null),
-    serviceId: z
-      .enum(services.map((service) => service.id))
-      .nullable()
-      .default(null),
+export const ticketFieldsSchema = z.object({
+  title: z.string().trim().min(3, 'Use at least 3 characters for the title.').max(140),
+  description: z.string().trim().min(10, 'Add a description of at least 10 characters.').max(5000),
+  requester: z.string().trim().min(2, 'Add a requester name.').max(80),
+  status: z.enum(statuses),
+  priority: z.enum(priorities),
+  category: z.enum(categories),
+  assignee: z.string().trim().min(2).max(80),
+  assetId: z.string().min(1).max(100).nullable().default(null),
+  serviceId: z.string().min(1).max(100).nullable().default(null),
+})
+export function ticketFormSchema(catalog: Catalog) {
+  return ticketFieldsSchema.superRefine((fields, context) => {
+    const issue = (path: string, message: string) =>
+      context.addIssue({ code: 'custom', path: [path], message })
+    if (!catalog.people.some((person) => person.name === fields.requester))
+      issue('requester', 'Choose an existing person.')
+    if (
+      fields.assignee !== 'Unassigned' &&
+      !catalog.people.some((person) => person.type === 'Agent' && person.name === fields.assignee)
+    )
+      issue('assignee', 'Choose an existing agent.')
+    if (fields.serviceId && !catalog.services.some((service) => service.id === fields.serviceId))
+      issue('serviceId', 'Choose an existing service.')
+    const asset = catalog.assets.find((item) => item.id === fields.assetId)
+    if (fields.assetId && !asset) issue('assetId', 'Choose an existing asset.')
+    if (asset && asset.serviceId !== fields.serviceId)
+      issue('assetId', 'Choose an asset belonging to the selected service.')
   })
-  .superRefine((fields, context) => {
-    const asset = assets.find((item) => item.id === fields.assetId)
-    if (asset && asset.serviceId !== fields.serviceId) {
-      context.addIssue({
-        code: 'custom',
-        path: ['assetId'],
-        message: 'Choose an asset belonging to the selected service.',
-      })
-    }
-  })
+}
 const activitySchema = z.object({
   id: z.string().min(1),
   at: z.iso.datetime(),

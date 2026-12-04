@@ -1,10 +1,17 @@
 <script setup lang="ts">
-import { services } from '~/domain/catalog'
+import type { Catalog } from '~/domain/catalog'
 import { operationsSummary, latestActivity, serviceHealth } from '~/domain/operations'
 import type { Ticket } from '~/domain/tickets'
-const props = defineProps<{ tickets: Ticket[]; ready: boolean }>()
+const props = defineProps<{
+  tickets: Ticket[]
+  ready: boolean
+  catalog: Catalog
+  scope: 'mine' | 'team'
+}>()
 const emit = defineEmits<{ open: [ticket: Ticket] }>()
-const summary = computed(() => operationsSummary(props.tickets))
+const summary = computed(() =>
+  operationsSummary(props.tickets, props.catalog.services, props.catalog.people),
+)
 const activity = computed(() => latestActivity(props.tickets))
 const healthColor = (health: string) =>
   health === 'Disrupted' ? 'error' : health === 'At risk' ? 'warning' : 'success'
@@ -16,12 +23,20 @@ const healthColor = (health: string) =>
       <UCard
         ><p class="text-sm text-muted">Open requests</p>
         <p class="dashboard-value" data-testid="dashboard-open">{{ summary.open }}</p>
-        <UButton to="/tickets?view=open" variant="link" class="p-0">Review queue</UButton></UCard
+        <UButton
+          :to="{ path: '/tickets', query: { view: 'open', scope } }"
+          variant="link"
+          class="p-0"
+          >Review queue</UButton
+        ></UCard
       >
       <UCard
         ><p class="text-sm text-muted">High / critical</p>
         <p class="dashboard-value">{{ summary.urgent }}</p>
-        <UButton to="/tickets?view=open&priority=attention" variant="link" class="p-0"
+        <UButton
+          :to="{ path: '/tickets', query: { view: 'open', priority: 'attention', scope } }"
+          variant="link"
+          class="p-0"
           >Prioritize work</UButton
         ></UCard
       >
@@ -91,7 +106,7 @@ const healthColor = (health: string) =>
         >
         <ul class="space-y-4">
           <li
-            v-for="service in services"
+            v-for="service in catalog.services"
             :key="service.id"
             class="flex items-center justify-between gap-3"
           >
@@ -108,9 +123,11 @@ const healthColor = (health: string) =>
               >
               <p class="text-xs text-muted mt-1">{{ service.team }}</p>
             </div>
-            <UBadge :color="healthColor(serviceHealth(service.id, tickets))" variant="subtle">{{
-              serviceHealth(service.id, tickets)
-            }}</UBadge>
+            <UBadge
+              :color="healthColor(serviceHealth(service.id, tickets, catalog.services))"
+              variant="subtle"
+              >{{ serviceHealth(service.id, tickets, catalog.services) }}</UBadge
+            >
           </li>
         </ul></UCard
       >

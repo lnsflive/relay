@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Hash, Send, ShieldCheck, Users } from '@lucide/vue'
 import { messageTextSchema, type ChatMessage } from '~/domain/chat'
-import { demoAgents } from '~/data/seed'
 
 const props = defineProps<{
+  agentCount: number
   messages: ChatMessage[]
   persona: string
   ready: boolean
@@ -67,7 +67,7 @@ async function submit() {
         <h2 id="chat-title"><Hash :size="19" />team-support</h2>
         <p>Quick questions, team updates, and handoffs.</p>
       </div>
-      <span class="chat-members"><Users :size="16" />{{ demoAgents.length }} demo agents</span>
+      <span class="chat-members"><Users :size="16" />{{ agentCount }} demo agents</span>
     </header>
     <div class="chat-intro">
       <ShieldCheck :size="17" />

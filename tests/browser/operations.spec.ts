@@ -8,6 +8,7 @@ test('dashboard charts and service/asset/person relationships use live workspace
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
   await expect(page).toHaveURL(/\/dashboard$/)
+  await page.getByRole('tab', { name: 'Team · All', exact: true }).click()
   await expect(page.getByTestId('dashboard-open')).toHaveText('6')
   await expect(page.getByTestId('dashboard-risk')).toHaveText('4')
   for (const name of [
@@ -34,7 +35,7 @@ test('dashboard charts and service/asset/person relationships use live workspace
   await page.goto('/infrastructure?inventory=assets&record=ast-reporting')
   await page.getByRole('link', { name: 'Open related queue', exact: true }).click()
   await expect(page).toHaveURL(/asset=ast-reporting/)
-  await page.getByRole('button', { name: /Reporting dashboard fails to load/ }).click()
+  await page.getByRole('row', { name: /Reporting dashboard fails to load/ }).click()
   const editor = page.getByRole('dialog', { name: 'Ticket workspace' })
   await expect(editor.getByLabel('Service', { exact: true })).toHaveText('Reporting platform')
   await chooseOption(page, editor.getByLabel('Status', { exact: true }), 'Resolved')
@@ -65,39 +66,87 @@ test('dashboard charts and service/asset/person relationships use live workspace
   expect(errors).toEqual([])
 })
 
-test('Kanban moves persist, update activity, and use the same filtered tickets', async ({
+test('personal and team boards persist drag and keyboard moves without table filters', async ({
   page,
 }, testInfo) => {
-  await page.goto('/tickets?layout=board')
+  await page.goto('/board')
   const board = page.getByRole('region', { name: 'Ticket Kanban board', exact: true })
+  await expect(board.locator('.board-card')).toHaveCount(2)
+  await expect(page.getByLabel('Search tickets', { exact: true })).toHaveCount(0)
+  await expect(board.getByRole('combobox')).toHaveCount(0)
+  await chooseOption(page, page.getByLabel('Demo persona', { exact: true }), 'Sam Rivera')
+  await expect(board.locator('[data-ticket-number="SD-1044"]')).toBeVisible()
+  await expect(board.locator('[data-ticket-number="SD-1042"]')).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Team · All', exact: true }).click()
   await expect(board.locator('.board-card')).toHaveCount(8)
-  await chooseOption(page, page.getByLabel('Move SD-1042', { exact: true }), 'Resolved')
+  await expect(page.getByLabel('Move SD-1042', { exact: true })).toBeEnabled()
+  await page.getByLabel('Move SD-1042', { exact: true }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(
+    page
+      .getByRole('region', { name: 'Pending column', exact: true })
+      .locator('[data-ticket-number="SD-1042"]'),
+  ).toBeVisible()
+  await expect(page.getByLabel('Move SD-1042', { exact: true })).toBeEnabled()
+  await page.getByLabel('Move SD-1042', { exact: true }).focus()
+  await page.keyboard.press('ArrowRight')
   await expect(
     page
       .getByRole('region', { name: 'Resolved column', exact: true })
       .locator('[data-ticket-number="SD-1042"]'),
   ).toBeVisible()
+  await expect(page.getByLabel('Move SD-1042', { exact: true })).toBeEnabled()
   if (testInfo.project.name === 'desktop') {
     await board
       .locator('[data-ticket-number="SD-1043"]')
-      .dragTo(page.getByRole('region', { name: 'Pending column', exact: true }))
+      .dragTo(page.getByRole('region', { name: 'Pending column', exact: true }), {
+        sourcePosition: { x: 10, y: 10 },
+        targetPosition: { x: 10, y: 10 },
+      })
     await expect(
       page
         .getByRole('region', { name: 'Pending column', exact: true })
         .locator('[data-ticket-number="SD-1043"]'),
     ).toBeVisible()
   }
+  if (testInfo.project.name === 'mobile') {
+    const handle = page.getByLabel('Move SD-1043', { exact: true })
+    await handle.scrollIntoViewIfNeeded()
+    const source = await handle.boundingBox()
+    const target = await page
+      .getByRole('region', { name: 'In progress column', exact: true })
+      .boundingBox()
+    expect(source && target).toBeTruthy()
+    if (!source || !target) throw new Error('Board drag coordinates are unavailable')
+    const cdp = await page.context().newCDPSession(page)
+    const start = { x: source.x + source.width / 2, y: source.y + source.height / 2 }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] })
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: Math.min(target.x + 20, page.viewportSize()?.width ?? 390), y: start.y }],
+    })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await expect(
+      page
+        .getByRole('region', { name: 'In progress column', exact: true })
+        .locator('[data-ticket-number="SD-1043"]'),
+    ).toBeVisible()
+    await cdp.detach()
+  }
   await page.reload()
-  await expect(board.locator('.board-card')).toHaveCount(8)
+  await expect(
+    page
+      .getByRole('region', { name: 'Resolved column', exact: true })
+      .locator('[data-ticket-number="SD-1042"]'),
+  ).toBeVisible()
   await board
     .getByRole('button', { name: 'VPN disconnects during remote sessions', exact: true })
     .click()
   const editor = page.getByRole('dialog', { name: 'Ticket workspace' })
   await expect(editor.getByLabel('Status', { exact: true })).toHaveText('Resolved')
-  await expect(editor.getByText(/status: In progress → Resolved/)).toBeVisible()
+  await expect(editor.getByText(/status: Pending → Resolved/)).toBeVisible()
   await editor.getByRole('button', { name: 'Close ticket', exact: true }).click()
+  await page.getByRole('link', { name: /Tickets/ }).click()
   await page.getByRole('tab', { name: /^Resolved/ }).click()
-  await expect(board.locator('.board-card')).toHaveCount(3)
-  await page.getByRole('button', { name: 'Table view', exact: true }).click()
   await expect(page.locator('table tbody tr')).toHaveCount(3)
 })

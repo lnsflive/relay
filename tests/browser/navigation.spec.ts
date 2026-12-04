@@ -4,10 +4,10 @@ import { chooseOption } from './select'
 test('ticket quick filters operate on one table and combine with other filters', async ({
   page,
 }) => {
-  await page.goto('/tickets')
+  await page.goto('/tickets?scope=team')
   await expect(page.getByRole('link', { name: 'Open tickets', exact: true })).toHaveCount(0)
   await page.getByRole('tab', { name: /^Unassigned/ }).click()
-  await expect(page).toHaveURL(/\/tickets\?view=unassigned$/)
+  await expect(page).toHaveURL(/\/tickets\?scope=team&view=unassigned$/)
   await expect(page.locator('table tbody tr')).toHaveCount(2)
   await page.reload()
   await expect(page.getByRole('tab', { name: /^Unassigned/ })).toHaveAttribute(
@@ -17,7 +17,7 @@ test('ticket quick filters operate on one table and combine with other filters',
   await chooseOption(page, page.getByLabel('Filter by status', { exact: true }), 'Pending')
   await expect(page.getByText('No tickets match this view.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Clear', exact: true }).click()
-  await expect(page).toHaveURL(/\/tickets$/)
+  await expect(page).toHaveURL(/\/tickets\?scope=team$/)
   await expect(page.getByRole('tab', { name: /^All/ })).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('table tbody tr')).toHaveCount(8)
 })
@@ -25,23 +25,23 @@ test('ticket quick filters operate on one table and combine with other filters',
 test('refresh and history preserve pages, filters, ticket selection, persona, and chat draft', async ({
   page,
 }) => {
-  await page.goto('/chat')
+  await page.goto('/chat?scope=team')
   await expect(page.getByRole('heading', { name: 'team-support' })).toBeVisible()
   await chooseOption(page, page.getByLabel('Demo persona', { exact: true }), 'Sam Rivera')
   await page
     .getByLabel('Team message', { exact: true })
     .fill('Keep this unsent draft through refresh.')
   await page.reload()
-  await expect(page).toHaveURL(/\/chat$/)
+  await expect(page).toHaveURL(/\/chat\?scope=team$/)
   await expect(page.getByLabel('Demo persona', { exact: true })).toHaveText('Sam Rivera')
   await expect(page.getByLabel('Team message', { exact: true })).toHaveValue(
     'Keep this unsent draft through refresh.',
   )
 
   await page.getByRole('link', { name: 'People', exact: false }).click()
-  await expect(page).toHaveURL(/\/people$/)
+  await expect(page).toHaveURL(/\/people\?scope=team$/)
   await page.getByLabel('Search people', { exact: true }).fill('Casey')
-  await expect(page).toHaveURL(/\/people\?q=Casey$/)
+  await expect(page).toHaveURL(/\/people\?scope=team&q=Casey$/)
   await page.reload()
   await expect(page.getByLabel('Search people', { exact: true })).toHaveValue('Casey')
   await expect(page.getByRole('heading', { name: 'Casey Chen' })).toBeVisible()
@@ -60,15 +60,15 @@ test('refresh and history preserve pages, filters, ticket selection, persona, an
   await expect(page.getByLabel('Filter by priority', { exact: true })).toHaveText('Low')
 
   await page.goBack()
-  await expect(page).toHaveURL(/\/tickets$/)
+  await expect(page).toHaveURL(/\/tickets\?scope=team$/)
   await expect(page.getByRole('tab', { name: /^All/ })).toHaveAttribute('aria-selected', 'true')
   await page.goBack()
-  await expect(page).toHaveURL(/\/people\?q=Casey$/)
+  await expect(page).toHaveURL(/\/people\?scope=team&q=Casey$/)
   await expect(page.getByRole('heading', { name: 'Casey Chen' })).toBeVisible()
   await page.goForward()
   await page.goForward()
   await expect(page.getByLabel('Search tickets', { exact: true })).toHaveValue('printer')
-  await page.getByRole('button', { name: /Shared printer queue is stuck/ }).click()
+  await page.getByRole('row', { name: /Shared printer queue is stuck/ }).click()
   await expect(page).toHaveURL(/ticket=SD-1044/)
   await page.reload()
   const editor = page.getByRole('dialog', { name: 'Ticket workspace' })
@@ -85,13 +85,13 @@ test('refresh and history preserve pages, filters, ticket selection, persona, an
 })
 
 test('direct queue URLs and pagination survive refresh', async ({ page }) => {
-  await page.goto('/tickets?view=resolved')
+  await page.goto('/tickets?scope=team&view=resolved')
   await expect(page.getByRole('tab', { name: /^Resolved/ })).toHaveAttribute(
     'aria-selected',
     'true',
   )
-  await expect(page).toHaveURL(/\/tickets\?view=resolved$/)
-  await expect(page.getByRole('button', { name: /Calendar sync restored/ })).toBeVisible()
+  await expect(page).toHaveURL(/\/tickets\?scope=team&view=resolved$/)
+  await expect(page.getByRole('row', { name: /Calendar sync restored/ })).toBeVisible()
   await page.getByRole('link', { name: 'Tickets', exact: false }).click()
   await page.getByRole('button', { name: 'New ticket', exact: true }).click()
   const editor = page.getByRole('dialog', { name: 'Create a ticket' })

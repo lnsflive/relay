@@ -1153,11 +1153,6 @@ h2 {
   }
 }
 
-.ticket-view-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
 .relationship-filter {
   padding: 0 24px 18px;
   display: flex;
@@ -1296,14 +1291,6 @@ h2 {
   }
 }
 @media (max-width: 640px) {
-  .ticket-view-controls {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 6px;
-  }
-  .ticket-view-controls > [role='group'] {
-    flex-shrink: 0;
-  }
   .board-scroll {
     padding-inline: 15px;
   }
@@ -1324,4 +1311,35 @@ h2 {
   .relationship-filter {
     padding-inline: 15px;
   }
+}
+
+.work-scope {
+  max-width: 290px;
+  margin-bottom: 24px;
+}
+.ticket-table {
+  overflow-x: auto;
+}
+.ticket-table tbody tr {
+  cursor: pointer;
+}
+.ticket-table tbody tr:hover {
+  background: var(--ui-bg-elevated);
+}
+.ticket-table .ticket-summary {
+  display: flex;
+  white-space: normal;
+}
+.board-workspace {
+  min-width: 0;
+}
+.board-workspace .board-scroll {
+  padding: 0 0 20px;
+}
+.board-drag-handle {
+  touch-action: none;
+  cursor: grab;
+}
+.board-drag-handle:active {
+  cursor: grabbing;
 }

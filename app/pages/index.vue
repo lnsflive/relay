@@ -22,23 +22,40 @@ import {
   type TicketFields,
   type Status,
 } from '~/domain/tickets'
-import { assets, services } from '~/domain/catalog'
-import { demoAgents, demoRequesters } from '~/data/seed'
-import {
-  viewPath,
-  workspaceRoutes,
-  workspaceQuerySchema,
-  type WorkspaceView,
-} from '~/domain/navigation'
+import type { Person, Asset, Service } from '~/domain/catalog'
+import type { CatalogChange } from '~/domain/catalogChanges'
+import type { RecordDraft } from '~/components/RecordEditor.vue'
+import { workspaceRoutes, workspaceQuerySchema, type WorkspaceView } from '~/domain/navigation'
 import type { LocationQueryRaw } from 'vue-router'
-import type { TableColumn, NavigationMenuItem } from '@nuxt/ui'
+import type { NavigationMenuItem } from '@nuxt/ui'
 
 const router = useRouter()
 // All routes share one workspace instance, so follow the router’s live location.
 const route = router.currentRoute
 
-const { tickets, messages, ready, busy, mode, error, persona, save, remove, reset, send } =
-  useDesk()
+const {
+  catalog,
+  agents,
+  changeCatalog,
+  tickets,
+  messages,
+  ready,
+  busy,
+  mode,
+  error,
+  persona,
+  save,
+  remove,
+  reset,
+  send,
+} = useDesk()
+const assets = computed(() => catalog.value.assets)
+const services = computed(() => catalog.value.services)
+const scopedTickets = computed(() =>
+  urlState.value.scope === 'team'
+    ? tickets.value
+    : tickets.value.filter((ticket) => ticket.assignee === persona.value),
+)
 const view = computed(
   () =>
     workspaceRoutes.find((item) => item.path === route.value.path.replace(/\/$/, ''))?.view ??
@@ -49,6 +66,10 @@ const pageCopy = {
   Tickets: {
     title: 'Keep work moving.',
     description: 'Capture requests, coordinate ownership, and restore service.',
+  },
+  Board: {
+    title: 'Your work, in motion.',
+    description: 'Drag tickets between columns as work progresses.',
   },
   Dashboard: {
     title: 'Your operations, connected.',
@@ -85,12 +106,17 @@ const priority = computed({
     void updateQuery({ priority: value || undefined, page: undefined })
   },
 })
-const sort = computed({
-  get: () => urlState.value.sort,
-  set: (value) => {
-    void updateQuery({ sort: value === 'updated' ? undefined : value, page: undefined })
-  },
-})
+function sortBy(key: string) {
+  const sort = workspaceQuerySchema.shape.sort.parse(key)
+  return updateQuery({
+    sort,
+    direction: urlState.value.sort === sort && urlState.value.direction === 'asc' ? 'desc' : 'asc',
+    page: undefined,
+  })
+}
+function setScope(value: string | number) {
+  return updateQuery({ scope: value === 'team' ? 'team' : undefined, page: undefined })
+}
 const page = computed({
   get: () => Math.min(urlState.value.page, pages.value),
   set: (value) => {
@@ -103,38 +129,54 @@ const resetOpen = ref(false)
 const aboutOpen = ref(false)
 const toast = useToast()
 const navigation = computed<NavigationMenuItem[]>(() => [
-  { label: 'Dashboard', to: '/dashboard', icon: 'i-lucide-chart-no-axes-combined', exact: true },
   {
-    label: 'Tickets',
-    to: '/tickets',
-    icon: 'i-lucide-layout-grid',
-    badge: tickets.value.length,
+    label: 'Dashboard',
+    to: {
+      path: '/dashboard',
+      query: { scope: urlState.value.scope === 'team' ? 'team' : undefined },
+    },
+    icon: 'i-lucide-chart-no-axes-combined',
     exact: true,
   },
-  { label: 'Infrastructure', to: '/infrastructure', icon: 'i-lucide-network', exact: true },
-  { label: 'Team chat', to: '/chat', icon: 'i-lucide-message-square', exact: true },
+  {
+    label: 'Tickets',
+    to: {
+      path: '/tickets',
+      query: { scope: urlState.value.scope === 'team' ? 'team' : undefined },
+    },
+    icon: 'i-lucide-layout-grid',
+    badge: scopedTickets.value.length,
+    exact: true,
+  },
+  {
+    label: 'Board',
+    to: { path: '/board', query: { scope: urlState.value.scope === 'team' ? 'team' : undefined } },
+    icon: 'i-lucide-columns-3',
+    exact: true,
+  },
+  {
+    label: 'Infrastructure',
+    to: {
+      path: '/infrastructure',
+      query: { scope: urlState.value.scope === 'team' ? 'team' : undefined },
+    },
+    icon: 'i-lucide-network',
+    exact: true,
+  },
+  {
+    label: 'Team chat',
+    to: { path: '/chat', query: { scope: urlState.value.scope === 'team' ? 'team' : undefined } },
+    icon: 'i-lucide-message-square',
+    exact: true,
+  },
   {
     label: 'People',
-    to: '/people',
+    to: { path: '/people', query: { scope: urlState.value.scope === 'team' ? 'team' : undefined } },
     icon: 'i-lucide-users',
-    badge: demoAgents.length + demoRequesters.length,
+    badge: catalog.value.people.length,
     exact: true,
   },
 ])
-const columns: TableColumn<Ticket>[] = [
-  { accessorKey: 'title', header: 'Ticket / summary' },
-  { accessorKey: 'status', header: 'Status' },
-  { accessorKey: 'priority', header: 'Priority' },
-  { accessorKey: 'assignee', header: 'Assigned to' },
-  { accessorKey: 'updatedAt', header: 'Updated' },
-  { id: 'actions', header: '' },
-]
-const priorityColors = {
-  Critical: 'error',
-  High: 'warning',
-  Medium: 'neutral',
-  Low: 'neutral',
-} as const
 const statusItems = [
   { label: 'All statuses', value: 'all' },
   ...statuses.map((value) => ({ label: value, value })),
@@ -144,21 +186,21 @@ const priorityItems = [
   { label: 'High & critical', value: 'attention' },
   ...priorities.map((value) => ({ label: value, value })),
 ]
-const sortItems = [
-  { label: 'Last updated', value: 'updated' },
-  { label: 'Priority', value: 'priority' },
-]
-const openTickets = computed(() => tickets.value.filter((ticket) => ticket.status !== 'Resolved'))
+const openTickets = computed(() =>
+  scopedTickets.value.filter((ticket) => ticket.status !== 'Resolved'),
+)
 const unassigned = computed(() =>
   openTickets.value.filter((ticket) => ticket.assignee === 'Unassigned'),
 )
 const urgent = computed(() =>
   openTickets.value.filter((ticket) => ['Critical', 'High'].includes(ticket.priority)),
 )
-const resolved = computed(() => tickets.value.filter((ticket) => ticket.status === 'Resolved'))
+const resolved = computed(() =>
+  scopedTickets.value.filter((ticket) => ticket.status === 'Resolved'),
+)
 const queue = computed(() => urlState.value.view)
 const quickFilters = computed(() => [
-  { label: 'All', value: 'all', badge: tickets.value.length },
+  { label: 'All', value: 'all', badge: scopedTickets.value.length },
   { label: 'Open', value: 'open', badge: openTickets.value.length },
   { label: 'Unassigned', value: 'unassigned', badge: unassigned.value.length },
   { label: 'Resolved', value: 'resolved', badge: resolved.value.length },
@@ -175,25 +217,29 @@ function setQueue(value: string | number) {
   })
 }
 const filtered = computed(() =>
-  filterTickets(tickets.value, query.value, status.value, priority.value, queue.value, {
+  filterTickets(scopedTickets.value, query.value, status.value, priority.value, queue.value, {
     asset: urlState.value.asset,
     service: urlState.value.service,
   }).sort((a, b) => {
-    if (sort.value === 'priority')
-      return (
-        priorities.indexOf(a.priority) - priorities.indexOf(b.priority) ||
-        b.updatedAt.localeCompare(a.updatedAt)
-      )
-    return b.updatedAt.localeCompare(a.updatedAt) || a.number.localeCompare(b.number)
+    const key = urlState.value.sort
+    const comparison =
+      key === 'priority'
+        ? priorities.indexOf(a.priority) - priorities.indexOf(b.priority)
+        : key === 'status'
+          ? statuses.indexOf(a.status) - statuses.indexOf(b.status)
+          : key === 'updated'
+            ? a.updatedAt.localeCompare(b.updatedAt)
+            : a[key].localeCompare(b[key])
+    return (
+      (urlState.value.direction === 'desc' ? -comparison : comparison) ||
+      a.number.localeCompare(b.number)
+    )
   }),
 )
 const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / 8)))
 const visible = computed(() => filtered.value.slice((page.value - 1) * 8, page.value * 8))
 const people = computed(() =>
-  [
-    ...demoAgents.map((person) => ({ ...person, type: 'Agent' })),
-    ...demoRequesters.map((person) => ({ ...person, type: 'Requester' })),
-  ].filter((person) =>
+  catalog.value.people.filter((person) =>
     `${person.name} ${person.team} ${person.role}`
       .toLowerCase()
       .includes(query.value.toLowerCase()),
@@ -226,11 +272,11 @@ watch(
   },
 )
 useHead({ title: computed(() => `${view.value} | Relay`) })
-function navigate(name: WorkspaceView) {
-  return router.push(viewPath(name))
-}
 function showAttention() {
-  return router.push({ path: '/tickets', query: { priority: 'attention' } })
+  return router.push({
+    path: '/tickets',
+    query: { priority: 'attention', scope: urlState.value.scope },
+  })
 }
 function clearFilters() {
   return updateQuery({
@@ -264,15 +310,18 @@ async function submit(fields: TicketFields, note: string) {
     })
   }
 }
-async function deleteTicket(ticket: Ticket) {
-  if (await remove(ticket)) {
-    await closeEditor()
-    toast.add({ title: 'Ticket deleted' })
-  }
-}
 async function moveTicket(ticket: Ticket, status: Status) {
-  if (await save({ ...ticket, status }, ticket, ''))
+  const restoreFocus =
+    document.activeElement?.getAttribute('aria-label') === `Move ${ticket.number}`
+  if (await save({ ...ticket, status }, ticket, '')) {
     toast.add({ title: `${ticket.number} moved to ${status}` })
+    if (restoreFocus) {
+      await nextTick()
+      document
+        .querySelector<HTMLElement>(`[data-ticket-number="${ticket.number}"] .board-drag-handle`)
+        ?.focus({ preventScroll: true })
+    }
+  }
 }
 function selectRecord(inventory: 'assets' | 'services', id: string) {
   return router.push({ path: '/infrastructure', query: { inventory, record: id } })
@@ -283,15 +332,126 @@ const recordId = computed(() =>
 async function resetDemo() {
   if (await reset()) {
     resetOpen.value = false
-    navigate('Tickets')
+    editing.value = false
+    recordDraft.value = null
+    pendingDelete.value = null
+    await updateQuery({ ticket: undefined, record: undefined })
     toast.add({
       title: 'Demo reset',
-      description: 'The sample tickets and conversations are back.',
+      description: 'The sample people, inventory, tickets, and conversations are back.',
     })
   }
 }
-const shortDate = (value: string) =>
-  new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+const recordDraft = ref<RecordDraft | null>(null)
+function newRecord(kind: 'person' | 'asset' | 'service') {
+  error.value = ''
+  const common = { id: crypto.randomUUID(), name: '' }
+  const meta = { isNew: true, revision: catalog.value.revision }
+  if (kind === 'person')
+    recordDraft.value = {
+      ...meta,
+      kind,
+      record: { ...common, role: '', team: '', type: 'Requester' },
+    }
+  else if (kind === 'asset')
+    recordDraft.value = {
+      ...meta,
+      kind,
+      record: {
+        ...common,
+        tag: '',
+        type: '',
+        owner: persona.value,
+        location: '',
+        serviceId: services.value[0]?.id ?? '',
+        lifecycle: 'In service',
+      },
+    }
+  else
+    recordDraft.value = {
+      ...meta,
+      kind,
+      record: { ...common, description: '', owner: persona.value, team: '', dependsOn: [] },
+    }
+}
+function editPerson(record: Person) {
+  error.value = ''
+  recordDraft.value = { kind: 'person', record, isNew: false, revision: catalog.value.revision }
+}
+function editAsset(record: Asset) {
+  error.value = ''
+  recordDraft.value = { kind: 'asset', record, isNew: false, revision: catalog.value.revision }
+}
+function editService(record: Service) {
+  error.value = ''
+  recordDraft.value = { kind: 'service', record, isNew: false, revision: catalog.value.revision }
+}
+async function saveRecord(change: CatalogChange, revision: string) {
+  const wasCurrentPerson =
+    recordDraft.value?.kind === 'person' && recordDraft.value.record.name === persona.value
+  if (await changeCatalog(change, revision)) {
+    if (change.kind === 'save-person' && wasCurrentPerson) persona.value = change.record.name
+    recordDraft.value = null
+    if (change.kind === 'save-asset') await selectRecord('assets', change.record.id)
+    if (change.kind === 'save-service') await selectRecord('services', change.record.id)
+    toast.add({ title: 'Record saved' })
+  }
+}
+type PendingDelete = { kind: 'ticket'; record: Ticket } | { kind: 'catalog'; draft: RecordDraft }
+const pendingDelete = ref<PendingDelete | null>(null)
+const deleteTitle = computed(() =>
+  pendingDelete.value?.kind === 'ticket'
+    ? `Delete ${pendingDelete.value.record.number}?`
+    : `Delete ${pendingDelete.value?.draft.record.name ?? 'record'}?`,
+)
+const deleteDescription = computed(() => {
+  if (pendingDelete.value?.kind === 'ticket')
+    return 'This deletes the ticket and its conversation from your browser workspace.'
+  if (pendingDelete.value?.draft.kind === 'asset')
+    return 'Ticket links to this asset will be cleared. Tickets and their conversations will remain.'
+  if (pendingDelete.value?.draft.kind === 'service')
+    return 'Move supporting assets and dependent services first. Ticket links to this service will be cleared.'
+  return 'Reassign this person’s tickets, assets, and services before deleting them. Conversation history will remain.'
+})
+function requestDelete(ticket: Ticket) {
+  error.value = ''
+  pendingDelete.value = { kind: 'ticket', record: ticket }
+}
+function requestRecordDelete(draft: RecordDraft) {
+  error.value = ''
+  pendingDelete.value = { kind: 'catalog', draft }
+}
+async function confirmDelete() {
+  const pending = pendingDelete.value
+  if (!pending) return
+  if (pending.kind === 'ticket') {
+    if (await remove(pending.record)) {
+      pendingDelete.value = null
+      if (selected.value?.id === pending.record.id) await closeEditor()
+      toast.add({ title: 'Ticket deleted' })
+    }
+  } else {
+    const { draft } = pending
+    const change: CatalogChange =
+      draft.kind === 'person'
+        ? { kind: 'delete-person', id: draft.record.id }
+        : draft.kind === 'asset'
+          ? { kind: 'delete-asset', id: draft.record.id }
+          : { kind: 'delete-service', id: draft.record.id }
+    if (await changeCatalog(change, draft.revision)) {
+      pendingDelete.value = null
+      recordDraft.value = null
+      toast.add({ title: 'Record deleted' })
+    }
+  }
+}
+async function assignToMe(ticket: Ticket) {
+  if (await save({ ...ticket, assignee: persona.value }, ticket, ''))
+    toast.add({ title: 'Assigned to you' })
+}
+async function toggleResolved(ticket: Ticket) {
+  await moveTicket(ticket, ticket.status === 'Resolved' ? 'New' : 'Resolved')
+}
 </script>
 
 <template>
@@ -366,7 +526,7 @@ const shortDate = (value: string) =>
             <div class="persona-picker">
               <UAvatar :alt="persona" size="sm" /><USelect
                 v-model="persona"
-                :items="demoAgents.map((agent) => agent.name)"
+                :items="agents.map((agent) => agent.name)"
                 aria-label="Demo persona"
                 variant="ghost"
                 class="w-36"
@@ -387,8 +547,19 @@ const shortDate = (value: string) =>
                 <h1>{{ pageCopy[view].title }}</h1>
                 <p>{{ pageCopy[view].description }}</p>
               </div>
-              <UButton v-if="view === 'Tickets'" size="lg" :disabled="!ready" @click="edit()"
+              <UButton
+                v-if="view === 'Tickets' || view === 'Board'"
+                size="lg"
+                :disabled="!ready"
+                @click="edit()"
                 ><Plus :size="17" />New ticket</UButton
+              >
+              <UButton
+                v-if="view === 'People'"
+                icon="i-lucide-plus"
+                :disabled="!ready"
+                @click="newRecord('person')"
+                >New person</UButton
               >
             </div>
             <div v-if="mode === 'session'" class="session-banner" role="status">
@@ -397,17 +568,53 @@ const shortDate = (value: string) =>
             </div>
             <p v-if="error && !editing" class="error-message" role="alert">{{ error }}</p>
 
+            <UTabs
+              v-if="['Dashboard', 'Tickets', 'Board'].includes(view)"
+              :model-value="urlState.scope"
+              :items="[
+                { label: 'My work', value: 'mine' },
+                { label: 'Team · All', value: 'team' },
+              ]"
+              :content="false"
+              class="work-scope"
+              aria-label="Work scope"
+              @update:model-value="setScope"
+            />
             <OperationsDashboard
               v-if="view === 'Dashboard'"
-              :tickets="tickets"
+              :tickets="scopedTickets"
+              :catalog="catalog"
+              :scope="urlState.scope"
               :ready="ready"
               @open="edit"
             />
+            <section v-else-if="view === 'Board'" class="board-workspace">
+              <p class="text-sm text-muted mb-4">
+                {{
+                  urlState.scope === 'mine'
+                    ? `Assigned to ${persona}`
+                    : 'All team tickets, including unassigned work'
+                }}. Drag a card to move it. Keyboard: focus its grip and use Left or Right.
+              </p>
+              <TicketBoard
+                v-if="ready"
+                :tickets="scopedTickets"
+                :catalog="catalog"
+                :busy="busy"
+                @open="edit"
+                @move="moveTicket"
+              />
+              <p v-else class="empty-state" role="status">Loading board…</p>
+            </section>
             <InfrastructureWorkspace
               v-else-if="view === 'Infrastructure'"
               :tickets="tickets"
+              :catalog="catalog"
               :inventory="urlState.inventory"
               :record="recordId"
+              @create="newRecord"
+              @edit-asset="editAsset"
+              @edit-service="editService"
               @select="selectRecord"
               @open="edit"
             />
@@ -417,6 +624,7 @@ const shortDate = (value: string) =>
               :persona="persona"
               :ready="ready"
               :busy="busy"
+              :agent-count="agents.length"
               :send="send"
             />
             <template v-else-if="view === 'Tickets'">
@@ -456,32 +664,6 @@ const shortDate = (value: string) =>
                       <UBadge color="neutral" variant="subtle">{{ filtered.length }}</UBadge>
                     </h2>
                     <p>The right information, all in one place.</p>
-                  </div>
-                  <div class="ticket-view-controls">
-                    <UFieldGroup
-                      ><UButton
-                        :variant="urlState.layout === 'table' ? 'solid' : 'ghost'"
-                        :color="urlState.layout === 'table' ? 'primary' : 'neutral'"
-                        icon="i-lucide-list"
-                        aria-label="Table view"
-                        @click="updateQuery({ layout: undefined, page: undefined })"
-                        >Table</UButton
-                      ><UButton
-                        :variant="urlState.layout === 'board' ? 'solid' : 'ghost'"
-                        :color="urlState.layout === 'board' ? 'primary' : 'neutral'"
-                        icon="i-lucide-columns-3"
-                        aria-label="Kanban view"
-                        @click="updateQuery({ layout: 'board', page: undefined })"
-                        >Kanban</UButton
-                      ></UFieldGroup
-                    >
-                    <USelect
-                      v-model="sort"
-                      :items="sortItems"
-                      aria-label="Sort tickets"
-                      variant="ghost"
-                      class="w-40"
-                    />
                   </div>
                 </div>
                 <div class="quick-filters">
@@ -584,78 +766,20 @@ const shortDate = (value: string) =>
                     >Create a ticket<ArrowRight :size="15"
                   /></UButton>
                 </div>
-                <TicketBoard
-                  v-else-if="urlState.layout === 'board'"
-                  :tickets="filtered"
+                <TicketTable
+                  v-else
+                  :tickets="visible"
+                  :sort="urlState.sort"
+                  :direction="urlState.direction"
+                  :persona="persona"
                   :busy="busy"
+                  @sort="sortBy"
                   @open="edit"
-                  @move="moveTicket"
+                  @assign="assignToMe"
+                  @resolve="toggleResolved"
+                  @remove="requestDelete"
                 />
-                <UTable v-else :data="visible" :columns="columns" class="table-scroll">
-                  <template #title-cell="{ row }">
-                    <UButton
-                      variant="link"
-                      color="neutral"
-                      class="ticket-summary"
-                      @click="edit(row.original)"
-                      ><span class="text-xs text-muted"
-                        >{{ row.original.number }} · {{ row.original.category }}</span
-                      ><span class="font-medium text-default">{{
-                        row.original.title
-                      }}</span></UButton
-                    >
-                  </template>
-                  <template #status-cell="{ row }"
-                    ><TicketStatus :status="row.original.status"
-                  /></template>
-                  <template #priority-cell="{ row }"
-                    ><UBadge :color="priorityColors[row.original.priority]" variant="soft">{{
-                      row.original.priority
-                    }}</UBadge></template
-                  >
-                  <template #assignee-cell="{ row }"
-                    ><div class="flex items-center gap-2 text-sm">
-                      <UAvatar :alt="row.original.assignee" size="xs" />{{ row.original.assignee }}
-                    </div></template
-                  >
-                  <template #updatedAt-cell="{ row }"
-                    ><span class="text-muted">{{
-                      shortDate(row.original.updatedAt)
-                    }}</span></template
-                  >
-                  <template #actions-cell="{ row }"
-                    ><UButton
-                      color="neutral"
-                      variant="ghost"
-                      icon="i-lucide-arrow-up-right"
-                      :aria-label="`Open ${row.original.number}`"
-                      @click="edit(row.original)"
-                  /></template>
-                </UTable>
-                <div
-                  v-if="ready && filtered.length && urlState.layout === 'table'"
-                  class="mobile-tickets"
-                >
-                  <article v-for="ticket in visible" :key="ticket.id" class="mobile-ticket">
-                    <UButton
-                      variant="link"
-                      color="neutral"
-                      class="ticket-summary"
-                      @click="edit(ticket)"
-                      ><span class="text-xs text-muted"
-                        >{{ ticket.number }} · {{ ticket.category }}</span
-                      ><span class="font-medium text-default">{{ ticket.title }}</span></UButton
-                    >
-                    <div class="mobile-ticket-meta">
-                      <TicketStatus :status="ticket.status" /><UBadge
-                        :color="priorityColors[ticket.priority]"
-                        variant="soft"
-                        >{{ ticket.priority }}</UBadge
-                      ><span>{{ ticket.assignee }}</span>
-                    </div>
-                  </article>
-                </div>
-                <footer v-if="urlState.layout === 'table'" class="queue-footer">
+                <footer class="queue-footer">
                   <span
                     >{{ filtered.length ? (page - 1) * 8 + 1 : 0 }}–{{
                       Math.min(page * 8, filtered.length)
@@ -707,7 +831,10 @@ const shortDate = (value: string) =>
                   <UAvatar :alt="person.name" size="lg" /><span class="person-type">{{
                     person.type
                   }}</span>
-                  <h3>{{ person.name }}</h3>
+                  <div class="flex items-center justify-between gap-2">
+                    <h3>{{ person.name }}</h3>
+                    <UButton size="xs" variant="ghost" @click="editPerson(person)">Edit</UButton>
+                  </div>
                   <p>{{ person.role }}</p>
                   <small>{{ person.team }}</small>
                   <div class="person-ticket-count">
@@ -747,14 +874,43 @@ const shortDate = (value: string) =>
     </div>
     <TicketEditor
       v-if="editing"
+      :catalog="catalog"
+      :default-assignee="urlState.scope === 'mine' ? persona : 'Unassigned'"
       :ticket="selected"
       :busy="busy"
       :error="error"
       :persona="persona"
       @close="closeEditor"
       @save="submit"
-      @remove="deleteTicket"
+      @remove="requestDelete"
     />
+    <RecordEditor
+      v-if="recordDraft"
+      :draft="recordDraft"
+      :catalog="catalog"
+      :busy="busy"
+      :error="error"
+      @close="recordDraft = null"
+      @save="saveRecord"
+      @remove="requestRecordDelete"
+    />
+    <UModal
+      :open="!!pendingDelete"
+      :title="deleteTitle"
+      :description="deleteDescription"
+      :dismissible="!busy"
+      :transition="false"
+      @update:open="!$event && (pendingDelete = null)"
+    >
+      <template #body><UAlert v-if="error" color="error" :description="error" /></template>
+      <template #footer
+        ><div class="flex justify-end gap-3 w-full">
+          <UButton color="neutral" variant="ghost" :disabled="busy" @click="pendingDelete = null"
+            >Cancel</UButton
+          ><UButton color="error" :loading="busy" @click="confirmDelete">Confirm delete</UButton>
+        </div></template
+      >
+    </UModal>
     <UModal
       v-model:open="resetOpen"
       title="Start fresh?"
@@ -766,8 +922,8 @@ const shortDate = (value: string) =>
         ><div class="dialog-icon"><RotateCcw :size="25" /></div>
         <h2 id="reset-title">Start fresh?</h2>
         <p>
-          This replaces your demo tickets, conversations, and team chat with the original examples.
-          Other visitors are unaffected.
+          This replaces your demo people, assets, services, tickets, conversations, and team chat
+          with the original examples. Other visitors are unaffected.
         </p>
         <p v-if="error" class="error-message" role="alert">{{ error }}</p>
         <div class="dialog-actions">

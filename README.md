@@ -4,28 +4,32 @@ A portfolio service operations workspace built with Nuxt, Vue, TypeScript, Nuxt 
 
 The UI uses Nuxt UI components for navigation, ticket tables, pagination, form validation, inputs, selects, textareas, badges, avatars, cards, and overlays. Custom CSS defines the workspace layout and scroll regions; standard controls retain the Nuxt UI theme.
 
-The workspace starts with eight fictional tickets, eleven fictional people, eight reference assets, four services, ticket conversation histories, and a seeded team chat. Visitors can create, search, filter, assign, edit, discuss, resolve, and delete tickets. A persona menu simulates three support agents in ticket replies and standalone team chat. Reset restores the sample workspace, including chat messages and ticket relationships.
+The workspace starts with eight fictional tickets, eleven fictional people, eight assets, four services, ticket conversation histories, and a seeded team chat. Visitors can create, search, filter, assign, edit, discuss, resolve, and delete tickets. A persona menu simulates three support agents in ticket replies and standalone team chat. Reset restores the sample workspace, including chat messages and ticket relationships.
 
 ## Connected workspaces
 
 - **Dashboard** uses Nuxt UI charts for category, status, and workload distributions. Widgets and service health update from current ticket data. High and critical tickets affect linked services; upstream service risk also marks downstream services at risk. These are demo rules, not live monitoring.
-- **Tickets** offers Table and Kanban views of the same records. Drag cards between status columns on desktop or use each card's status menu on touch and keyboard devices. Moves use the same revision checks and activity history as form edits.
-- **Infrastructure** contains fictional reference assets and services. Follow custodians, service owners, upstream dependencies, supporting assets, and related tickets. The catalog is read-only; ticket relationships are editable.
-- **People** links to assets in each person's care. Team chat remains a separate conversation workspace.
+- **Tickets** has sortable column headers and selectable rows. Each row has actions for assigning to yourself, resolving or reopening, and deleting. Delete confirmation uses a modal.
+- **Board** is a separate workspace with no table filter toolbar. Drag cards between status columns, drag the grip on touch devices, or focus the grip and press Left or Right. Moves use the same revision checks and activity history as form edits.
+- **Infrastructure** contains fictional reference assets and services. Follow custodians, service owners, upstream dependencies, supporting assets, and related tickets. Create, edit, and delete assets and services using their record editors. Asset tags are unique and service dependencies cannot form cycles.
+- **People** supports creating, editing, and deleting people, with links to assets in their care. Agents appear in the header person menu and ticket assignment controls. Team chat remains a separate conversation workspace.
+
+Dashboard, Tickets, and Board default to **My work**, based on the person selected in the header. **Team · All** includes every agent and unassigned work. This scope follows sidebar navigation and is stored in the URL. Reset restores all sample records while keeping the current workspace and scope.
 
 The shared model is a person caring for an asset, an asset supporting a service, and a ticket referencing that asset or service. A service may depend on other services. Ticket validation rejects an asset that belongs to a different selected service. Dashboard values and relationship lists are derived rather than stored as duplicate state.
 
 ## Workspace URLs
 
-| URL               | View                 |
-| ----------------- | -------------------- |
-| `/dashboard`      | Operations dashboard |
-| `/tickets`        | Tickets              |
-| `/infrastructure` | Assets and services  |
-| `/chat`           | Team chat            |
-| `/people`         | Demo people          |
+| URL               | View                   |
+| ----------------- | ---------------------- |
+| `/dashboard`      | Operations dashboard   |
+| `/tickets`        | Tickets                |
+| `/board`          | Personal or team board |
+| `/infrastructure` | Assets and services    |
+| `/chat`           | Team chat              |
+| `/people`         | Demo people            |
 
-The root URL redirects to `/dashboard`. All, Open, Unassigned, and Resolved are quick filters on the shared ticket dataset. Layout, quick filter, search, status, priority, relationship filters, sort order, pagination, and open ticket are encoded in query parameters. For example, `/tickets?layout=board&view=open` opens the Kanban view of open work, and `/tickets?asset=ast-reporting` shows requests related to the reporting asset. `/infrastructure?inventory=services&record=svc-reporting` opens that service's relationships. Refresh and browser back/forward restore those views. A ticket link can only open a record present in that visitor's browser workspace.
+The root URL redirects to `/dashboard`. All, Open, Unassigned, and Resolved are quick filters on the shared ticket dataset. Scope, quick filter, search, status, priority, relationship filters, sort column and direction, pagination, and open ticket are encoded in query parameters. For example, `/board?scope=team` opens the team board, and `/tickets?scope=team&asset=ast-reporting` shows requests related to the reporting asset. `/infrastructure?inventory=services&record=svc-reporting` opens that service's relationships. Refresh and browser back/forward restore those views. A ticket link can only open a record present in that visitor's browser workspace.
 
 The selected demo persona is remembered in localStorage. An unsent team chat draft is saved in sessionStorage for its browser tab. Saved tickets and chat messages remain in IndexedDB.
 
@@ -53,7 +57,7 @@ The storage suite checks CRUD, persistence, reset, empty workspaces, and concurr
 
 ## Data ownership
 
-IndexedDB holds tickets, their activity histories, and team chat messages in the visitor's browser. Tabs on the same origin share the workspace. Independent browser profiles and devices have independent data. Revision checks reject stale ticket edits, and tabs announce changes through BroadcastChannel. Clearing browser data removes the workspace. If storage cannot be opened, the demo runs in memory and displays a session-only notice. Database version 2 added chat; version 3 connects existing sample tickets to the reference catalog without replacing user edits. Older custom tickets remain unlinked until edited.
+IndexedDB holds people, assets, services, tickets, their activity histories, and team chat messages in the visitor's browser. Tabs on the same origin share the workspace. Independent browser profiles and devices have independent data. Revision checks reject stale ticket edits, and tabs announce changes through BroadcastChannel. Clearing browser data removes the workspace. If storage cannot be opened, the demo runs in memory and displays a session-only notice. Database version 2 added chat; version 3 connects existing sample tickets to the reference catalog without replacing user edits. Older custom tickets remain unlinked until edited. Version 4 adds an editable catalog without replacing existing ticket edits. Catalog changes use an optimistic revision check and update ticket references in the same transaction. Person renames update ownership and ticket references while leaving conversation authors as historical text. Asset deletion clears ticket asset links; service deletion clears service links after supporting assets and dependent services have been reassigned. People with active record references must also be reassigned before deletion.
 
 There are no application API routes, real authentication, emails, or conversations shared between visitors. The persona switcher is a simulation. Use fictional information only. Browser storage is subject to eviction and is not a durable record system.
 
@@ -81,16 +85,19 @@ The original live login is currently broken. The replacement has not been deploy
 
 - `app/domain/tickets.ts`: authoritative schemas, ticket creation, revisions, and filtering.
 - `app/domain/chat.ts`: team message schema and creation.
-- `app/domain/catalog.ts`: fictional assets, services, dependencies, and sample ticket links.
+- `app/domain/catalog.ts`: person, asset, service, and catalog schemas with dependency validation.
+- `app/domain/catalogChanges.ts`: catalog changes and consistent ticket relationship updates.
 - `app/domain/operations.ts`: relationship queries, dashboard aggregates, and service impact rules.
 - `app/data/seed.ts`: fictional people, tickets, and conversation histories.
 - `app/data/store.ts`: IndexedDB transactions, initialization, persistence, and conflict checks.
 - `app/composables/useDesk.ts`: workspace lifecycle, tab synchronization, and session fallback.
 - `app/components/TicketEditor.vue`: ticket fields, conversations, and delete confirmation.
 - `app/components/TeamChat.vue`: seeded team chat with a fixed composer and scrollable history.
-- `app/components/TicketBoard.vue`: Kanban drag-and-drop and accessible status controls.
+- `app/components/TicketBoard.vue`: board dragging and keyboard moves.
+- `app/components/TicketTable.vue`: sortable ticket headers, row opening, and action menus.
+- `app/components/RecordEditor.vue`: person, asset, and service CRUD forms.
 - `app/components/OperationsDashboard.vue`: charts and live operational widgets.
-- `app/components/InfrastructureWorkspace.vue`: reference catalog and relationship exploration.
+- `app/components/InfrastructureWorkspace.vue`: editable inventory and relationship exploration.
 - `app/app.vue`: shared Nuxt UI root and routed page rendering.
 - `app/pages/index.vue`: workspace shell, queue, overview, people, persona selection, and reset.
 - `app/router.options.ts`: distinct workspace routes sharing the persistent workspace component.

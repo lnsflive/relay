@@ -1,4 +1,88 @@
-export const services = [
+import { z } from 'zod'
+
+const name = z.string().trim().min(2).max(80)
+const id = z.string().min(1).max(100)
+export const personSchema = z.object({
+  id,
+  name: name.refine((value) => value !== 'Unassigned', 'Choose a name other than Unassigned.'),
+  role: name,
+  team: name,
+  type: z.enum(['Agent', 'Requester']),
+})
+export const assetSchema = z.object({
+  id,
+  tag: name,
+  name,
+  type: name,
+  owner: name,
+  location: name,
+  serviceId: id,
+  lifecycle: z.enum(['In service', 'Available', 'Retired']),
+})
+export const serviceSchema = z.object({
+  id,
+  name,
+  description: z.string().trim().min(10).max(2000),
+  owner: name,
+  team: name,
+  dependsOn: z.array(id),
+})
+export type Person = z.infer<typeof personSchema>
+export type Asset = z.infer<typeof assetSchema>
+export type Service = z.infer<typeof serviceSchema>
+export const catalogSchema = z
+  .object({
+    revision: id,
+    people: z.array(personSchema),
+    assets: z.array(assetSchema),
+    services: z.array(serviceSchema),
+  })
+  .superRefine((catalog, context) => {
+    function issue(message: string) {
+      context.addIssue({ code: 'custom', message })
+    }
+    for (const [label, records] of [
+      ['people', catalog.people],
+      ['assets', catalog.assets],
+      ['services', catalog.services],
+    ] as const) {
+      if (new Set(records.map((record) => record.id)).size !== records.length)
+        issue(`Duplicate IDs in ${label}.`)
+      if (new Set(records.map((record) => record.name.toLowerCase())).size !== records.length)
+        issue(`Use a unique name in ${label}.`)
+    }
+    if (!catalog.people.some((person) => person.type === 'Agent'))
+      issue('Keep at least one agent in the workspace.')
+    if (
+      new Set(catalog.assets.map((asset) => asset.tag.toLowerCase())).size !== catalog.assets.length
+    )
+      issue('Asset tags must be unique.')
+    const people = new Set(catalog.people.map((person) => person.name))
+    for (const asset of catalog.assets) {
+      if (!people.has(asset.owner)) issue(`Choose an existing custodian for ${asset.name}.`)
+      if (!catalog.services.some((service) => service.id === asset.serviceId))
+        issue(`Choose an existing service for ${asset.name}.`)
+    }
+    for (const service of catalog.services) {
+      if (!people.has(service.owner)) issue(`Choose an existing owner for ${service.name}.`)
+    }
+    function visit(serviceId: string, path: Set<string>) {
+      if (path.has(serviceId)) {
+        issue('Service dependencies cannot form a cycle.')
+        return
+      }
+      const service = catalog.services.find((item) => item.id === serviceId)
+      if (!service) {
+        issue('Choose an existing service dependency.')
+        return
+      }
+      for (const dependency of service.dependsOn) visit(dependency, new Set([...path, serviceId]))
+    }
+    for (const service of catalog.services) visit(service.id, new Set())
+  })
+export type Catalog = z.infer<typeof catalogSchema>
+
+export const services: Service[] = [
   {
     id: 'svc-connectivity',
     name: 'Connectivity',
@@ -31,9 +115,9 @@ export const services = [
     team: 'Workplace services',
     dependsOn: ['svc-connectivity'],
   },
-] as const
+]
 
-export const assets = [
+export const assets: Asset[] = [
   {
     id: 'ast-vpn',
     tag: 'NET-101',
@@ -114,10 +198,7 @@ export const assets = [
     serviceId: 'svc-workplace',
     lifecycle: 'In service',
   },
-] as const
-
-export type Asset = (typeof assets)[number]
-export type Service = (typeof services)[number]
+]
 
 export const seedRelationships: Record<string, { assetId: Asset['id']; serviceId: Service['id'] }> =
   {

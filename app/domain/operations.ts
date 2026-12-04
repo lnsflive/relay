@@ -1,4 +1,4 @@
-import { assets, services } from './catalog.ts'
+import { assets, services, type Asset, type Service, type Person } from './catalog.ts'
 import { agents, categories, statuses, type Ticket } from './tickets.ts'
 
 export function serviceTickets(serviceId: string, tickets: Ticket[]) {
@@ -7,16 +7,28 @@ export function serviceTickets(serviceId: string, tickets: Ticket[]) {
 export function assetTickets(assetId: string, tickets: Ticket[]) {
   return tickets.filter((ticket) => ticket.assetId === assetId)
 }
-export function serviceHealth(serviceId: string, tickets: Ticket[]) {
+export function serviceHealth(
+  serviceId: string,
+  tickets: Ticket[],
+  serviceRecords: readonly Service[] = services,
+): string {
   const open = serviceTickets(serviceId, tickets).filter((ticket) => ticket.status !== 'Resolved')
   if (open.some((ticket) => ticket.priority === 'Critical')) return 'Disrupted'
   if (open.some((ticket) => ticket.priority === 'High')) return 'At risk'
-  const service = services.find((item) => item.id === serviceId)
-  if (service?.dependsOn.some((dependency) => serviceHealth(dependency, tickets) !== 'Operational'))
+  const service = serviceRecords.find((item) => item.id === serviceId)
+  if (
+    service?.dependsOn.some(
+      (dependency) => serviceHealth(dependency, tickets, serviceRecords) !== 'Operational',
+    )
+  )
     return 'At risk'
   return 'Operational'
 }
-export function operationsSummary(tickets: Ticket[]) {
+export function operationsSummary(
+  tickets: Ticket[],
+  serviceRecords: readonly Service[] = services,
+  people?: Person[],
+) {
   const open = tickets.filter((ticket) => ticket.status !== 'Resolved')
   return {
     open: open.length,
@@ -24,8 +36,8 @@ export function operationsSummary(tickets: Ticket[]) {
       .length,
     affectedAssets: new Set(open.flatMap((ticket) => (ticket.assetId ? [ticket.assetId] : [])))
       .size,
-    atRiskServices: services.filter(
-      (service) => serviceHealth(service.id, tickets) !== 'Operational',
+    atRiskServices: serviceRecords.filter(
+      (service) => serviceHealth(service.id, tickets, serviceRecords) !== 'Operational',
     ).length,
     status: statuses.map((status) => ({
       status,
@@ -38,7 +50,13 @@ export function operationsSummary(tickets: Ticket[]) {
         (ticket) => ticket.category === category && ticket.status === 'Resolved',
       ).length,
     })),
-    workload: agents.map((agent) => ({
+    workload: (people
+      ? [
+          'Unassigned',
+          ...people.filter((person) => person.type === 'Agent').map((person) => person.name),
+        ]
+      : agents
+    ).map((agent) => ({
       agent: agent === 'Unassigned' ? 'Unassigned' : (agent.split(' ')[0] ?? agent),
       open: open.filter((ticket) => ticket.assignee === agent).length,
     })),
@@ -50,6 +68,6 @@ export function latestActivity(tickets: Ticket[]) {
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 6)
 }
-export function serviceAssets(serviceId: string) {
-  return assets.filter((asset) => asset.serviceId === serviceId)
+export function serviceAssets(serviceId: string, assetRecords: readonly Asset[] = assets) {
+  return assetRecords.filter((asset) => asset.serviceId === serviceId)
 }
