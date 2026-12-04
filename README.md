@@ -155,3 +155,7 @@ The separate [Projects entry page](https://www.jaimegonzalezjr.com/Projects/) is
 On December 3, 2026, the old login returned HTTP 500. Server logs identified an undefined `mysqli_connect()` function in the active PHP 8.2 profile. The database schema and row counts were inspected read-only. No existing records or credentials were copied into the new app.
 
 Dependency overrides select patched `minimatch` and `tar` versions for Nuxt's transitive tooling dependencies. Remove them when upstream dependency ranges include the fixes.
+
+## Cover artwork
+
+[Project cover artwork and provenance](docs/cover-art/README.md). Gameplay and application screenshots remain separate from the illustrated cover.
