@@ -2,6 +2,8 @@
 
 A portfolio service operations workspace built with Nuxt, Vue, TypeScript, Nuxt UI, and IndexedDB. It revisits a PHP CRUD demo originally used for lab data entry.
 
+[Try the live Relay demo](https://www.jaimegonzalezjr.com/Projects/relay/)
+
 The UI uses Nuxt UI components for navigation, ticket tables, pagination, form validation, inputs, selects, textareas, badges, avatars, cards, and overlays. Custom CSS defines the workspace layout and scroll regions; standard controls retain the Nuxt UI theme.
 
 The workspace starts with eight fictional tickets, eleven fictional people, eight assets, four services, ticket conversation histories, and a seeded team chat. Visitors can create, search, filter, assign, edit, discuss, resolve, and delete tickets. A persona menu simulates three support agents in ticket replies and standalone team chat. Reset restores the sample workspace, including chat messages and ticket relationships.
@@ -89,15 +91,21 @@ In an authorized build environment:
 npm run generate
 ```
 
-Publish **only `.output/public/`** to static hosting. For the old subdirectory, set the base URL while generating:
+Publish **only `.output/public/`** to static hosting. The portfolio deployment uses `/Projects/relay/`; set that base URL while generating:
 
 ```sh
-NUXT_APP_BASE_URL=/Projects/crud/ npm run generate
+NUXT_APP_BASE_URL=/Projects/relay/ npm run generate
 ```
 
-Serve `index.html` as the directory index. Static generation is configured to emit an HTML entry for each workspace URL so direct links and refresh work on static hosting. If a host uses a single SPA entry instead, configure it to serve that entry for workspace routes. An explicit web-server redirect from `/Projects/crud/login.php` to `/Projects/crud/` can preserve the old demo link after deployment. Do not upload this repository or the `legacy/` directory as a public website.
+Serve `index.html` as the directory index. Static generation is configured to emit an HTML entry for each workspace URL so direct links and refresh work on static hosting. If a host uses a single SPA entry instead, configure it to serve that entry for workspace routes. The old `/Projects/crud/` and `/Projects/crud/login.php` entry points redirect to `/Projects/relay/`, preserving existing portfolio links. Do not upload this repository or the `legacy/` directory as a public website.
 
-The original live login is currently broken. The replacement has not been deployed.
+Relay is served as static files through Synology Web Station. The published artifact was generated with Node 24 in a Debian Bookworm environment. It has no PHP runtime or MariaDB dependency. Direct workspace URLs, such as `/Projects/relay/tickets`, load the generated route entries.
+
+The separate [Projects entry page](https://www.jaimegonzalezjr.com/Projects/) is a refreshed Hydra sign-in mockup with a link to Relay. It does not authenticate, submit credentials, or store them. The form disables autocomplete and uses `new-password` for the password field to discourage saved-password autofill. An index page suppresses a directory listing at that URL; it does not restrict access to individual project paths.
+
+`deployment/projects/index.html` and `deployment/projects/hydra.svg` contain that entry page. The Hydra favicon is explicitly linked only by the entry page. Relay links its own `public/relay.svg` using its configured base URL, so the nested app does not reuse Hydra's icon. No domain-root or portfolio favicon is changed.
+
+`deployment/projects/relay-redirects.nginx.conf` contains the two legacy-path redirects for the Web Station frontend. Install it as a server-context include, validate the Nginx configuration, then apply a graceful reload. The retired `crud` directory and the original Projects index are archived outside the public web root. Publish only the entry page and its SVG to `/Projects/`; do not put the Nginx configuration or backups in the public directory.
 
 ## Source map
 

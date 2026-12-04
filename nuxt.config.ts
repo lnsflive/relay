@@ -1,4 +1,7 @@
+import { env } from 'node:process'
 import { workspaceRoutes } from './app/domain/navigation'
+
+const baseURL = (env.NUXT_APP_BASE_URL || '/').replace(/\/?$/, '/')
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-03',
@@ -47,6 +50,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: 'Relay | Service desk demo',
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: `${baseURL}relay.svg` }],
       meta: [
         {
           name: 'description',

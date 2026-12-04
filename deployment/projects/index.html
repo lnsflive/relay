@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Jaime Gonzalez's project workspace. Explore Relay, an interactive service operations demo."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Hydra · Projects by Jaime Gonzalez</title>
+    <link rel="icon" type="image/svg+xml" href="/Projects/hydra.svg" />
+    <style>
+      :root {
+        color-scheme: light;
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: #192d36;
+        background: #f3f5f4;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 40px;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      button,
+      input {
+        font: inherit;
+      }
+      :focus-visible {
+        outline: 3px solid #17765c;
+        outline-offset: 4px;
+      }
+      .workspace {
+        width: min(1100px, 100%);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 690px;
+        border-radius: 24px;
+        overflow: hidden;
+        border: 1px solid #dce3df;
+        box-shadow: 0 24px 80px #192d360a;
+        background: #fff;
+      }
+      .intro {
+        position: relative;
+        padding: 42px;
+        color: #f4f7f5;
+        background: #152b30;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .intro::before,
+      .intro::after {
+        content: '';
+        position: absolute;
+        width: 460px;
+        height: 460px;
+        border: 1px solid #ffffff0d;
+        border-radius: 50%;
+        bottom: -230px;
+        right: -160px;
+        pointer-events: none;
+      }
+      .intro::after {
+        width: 620px;
+        height: 620px;
+        right: -240px;
+        bottom: -310px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+      }
+      .brand img {
+        width: 36px;
+        height: 36px;
+        filter: invert(1);
+      }
+      .brand span {
+        color: #a5bdb7;
+        font-size: 11px;
+        letter-spacing: 2px;
+        margin-left: auto;
+        font-weight: 500;
+      }
+      .intro-copy {
+        margin-block: auto;
+        padding-block: 70px;
+        position: relative;
+        z-index: 1;
+      }
+      .eyebrow {
+        text-transform: uppercase;
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 2px;
+        color: #96c1b1;
+        margin: 0 0 20px;
+      }
+      h1 {
+        font-size: clamp(36px, 4vw, 48px);
+        line-height: 1.13;
+        letter-spacing: -2px;
+        max-width: 390px;
+        margin: 0 0 23px;
+        font-weight: 600;
+      }
+      .intro-copy > p:last-child {
+        font-size: 15px;
+        line-height: 1.8;
+        color: #baccc7;
+        max-width: 350px;
+        margin: 0;
+      }
+      .project {
+        position: relative;
+        z-index: 1;
+        border: 1px solid #49605e;
+        padding: 20px;
+        border-radius: 12px;
+        background: #ffffff05;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        transition: background 0.15s;
+      }
+      .project:hover {
+        background: #ffffff0d;
+      }
+      .project-mark {
+        width: 44px;
+        height: 44px;
+        flex: 0 0 auto;
+        border-radius: 11px;
+        background: #23483e;
+        color: #b3e2cb;
+        display: grid;
+        place-items: center;
+        font-size: 22px;
+      }
+      .project strong {
+        font-size: 15px;
+        font-weight: 650;
+        display: block;
+        margin-bottom: 5px;
+      }
+      .project small {
+        color: #baccc7;
+        line-height: 1.5;
+        font-size: 12px;
+        display: block;
+      }
+      .project-arrow {
+        margin-left: auto;
+        font-size: 22px;
+        color: #c4ddd3;
+      }
+      .content {
+        padding: 52px;
+        display: flex;
+        flex-direction: column;
+      }
+      .topline {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        color: #657771;
+        font-size: 11px;
+      }
+      .dot {
+        width: 6px;
+        height: 6px;
+        background: #17765c;
+        border-radius: 50%;
+      }
+      .sign-in {
+        margin-block: auto;
+        padding-block: 55px;
+      }
+      .preview {
+        display: inline-block;
+        padding: 5px 9px;
+        background: #f0f4f2;
+        color: #50645b;
+        border-radius: 5px;
+        font-size: 10px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        font-weight: 600;
+      }
+      h2 {
+        font-size: 30px;
+        letter-spacing: -1px;
+        font-weight: 600;
+        margin: 18px 0 10px;
+      }
+      .subtitle {
+        color: #657771;
+        font-size: 13px;
+        line-height: 1.7;
+        margin: 0 0 30px;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        margin: 21px 0 9px;
+      }
+      input {
+        width: 100%;
+        padding: 13px 14px;
+        border: 1px solid #cdd8d2;
+        border-radius: 7px;
+        font-size: 13px;
+        background: #fcfdfc;
+        color: #192d36;
+      }
+      input::placeholder {
+        color: #718178;
+      }
+      .sign-in button {
+        width: 100%;
+        border: 0;
+        border-radius: 7px;
+        background: #17765c;
+        color: #fff;
+        padding: 14px;
+        margin-top: 25px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .sign-in button:hover {
+        background: #125b47;
+      }
+      .hint {
+        font-size: 11px;
+        line-height: 1.7;
+        color: #657771;
+        text-align: center;
+        margin: 15px 0 0;
+      }
+      #message {
+        color: #28533f;
+        background: #edf5ef;
+        border-radius: 7px;
+        padding: 13px;
+        font-size: 12px;
+        line-height: 1.7;
+        margin-top: 16px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        color: #657771;
+        font-size: 11px;
+      }
+      footer a {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      @media (max-width: 760px) {
+        body {
+          padding: 20px;
+        }
+        .workspace {
+          grid-template-columns: 1fr;
+          min-height: auto;
+          border-radius: 16px;
+        }
+        .intro {
+          padding: 28px;
+        }
+        .intro-copy {
+          padding-block: 38px;
+        }
+        h1 {
+          font-size: 36px;
+        }
+        .intro-copy > p:last-child {
+          max-width: 100%;
+        }
+        .content {
+          padding: 28px;
+        }
+        .topline {
+          display: none;
+        }
+        .sign-in {
+          padding-block: 14px 35px;
+        }
+        footer {
+          flex-wrap: wrap;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="workspace">
+      <section class="intro" aria-label="Project workspace">
+        <a class="brand" href="/Projects/" aria-label="Hydra Projects home"
+          ><img src="/Projects/hydra.svg" alt="" />Hydra<span>PROJECTS / JG</span></a
+        >
+        <div class="intro-copy">
+          <p class="eyebrow">A personal workspace</p>
+          <h1>Ideas become<br />working things.</h1>
+          <p>A collection of experiments, useful tools, and projects built along the way.</p>
+        </div>
+        <a class="project" href="/Projects/relay/"
+          ><span class="project-mark" aria-hidden="true">↗</span
+          ><span
+            ><strong>Explore Relay</strong
+            ><small>Service operations, connected.<br />Try the interactive demo.</small></span
+          ><span class="project-arrow" aria-hidden="true">→</span></a
+        >
+      </section>
+      <section class="content" aria-labelledby="sign-in-title">
+        <div class="topline">
+          <span class="dot" aria-hidden="true"></span>Jaime Gonzalez · Project lab
+        </div>
+        <div class="sign-in">
+          <span class="preview">Interface preview</span>
+          <h2 id="sign-in-title">Welcome back.</h2>
+          <p class="subtitle">
+            The original Hydra sign-in, revisited.<br />Explore Relay without an account.
+          </p>
+          <form id="sign-in" autocomplete="off">
+            <label for="identity">Username</label
+            ><input
+              id="identity"
+              name="demo-identity"
+              type="text"
+              autocomplete="off"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="Your username"
+            />
+            <label for="access">Password</label
+            ><input
+              id="access"
+              name="demo-access"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Your password"
+            />
+            <button type="submit">Preview sign-in <span aria-hidden="true">→</span></button>
+          </form>
+          <p class="hint">Visual demo only. No credentials are sent or stored.</p>
+          <p id="message" role="status" hidden>
+            This sign-in is an interface preview. No account is needed to explore Relay using the
+            project link.
+          </p>
+        </div>
+        <footer>
+          <span>Built by Jaime Gonzalez</span
+          ><a href="https://portfolio.jaimegonzalezjr.com/">View portfolio ↗</a>
+        </footer>
+      </section>
+    </main>
+    <script>
+      document.getElementById('sign-in').addEventListener('submit', function (event) {
+        event.preventDefault()
+        document.getElementById('access').value = ''
+        document.getElementById('message').hidden = false
+      })
+    </script>
+  </body>
+</html>

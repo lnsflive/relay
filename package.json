@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
+    "@types/node": "^22.20.7",
     "fake-indexeddb": "^6.2.5",
     "prettier": "^3.10.2",
     "typescript": "^6.0.3",
