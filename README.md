@@ -14,7 +14,7 @@ The workspace starts with eight fictional tickets, eleven fictional people, eigh
 - **Infrastructure** contains fictional reference assets and services. Follow custodians, service owners, upstream dependencies, supporting assets, and related tickets. Create, edit, and delete assets and services using their record editors. Asset tags are unique and service dependencies cannot form cycles.
 - **People** supports creating, editing, and deleting people, with links to assets in their care. Agents appear in the header person menu and ticket assignment controls. Team chat remains a separate conversation workspace.
 
-Dashboard, Tickets, and Board default to **My work**, based on the person selected in the header. **Team · All** includes every agent and unassigned work. This scope follows sidebar navigation and is stored in the URL. Reset restores all sample records while keeping the current workspace and scope.
+Dashboard, Tickets, and Board default to **Team · All**, which includes every agent and unassigned work. **My work** is the second tab and shows tickets assigned to the person selected in the header. This scope follows sidebar navigation and is stored in the URL. Reset restores all sample records while keeping the current workspace and scope.
 
 The shared model is a person caring for an asset, an asset supporting a service, and a ticket referencing that asset or service. A service may depend on other services. Ticket validation rejects an asset that belongs to a different selected service. Dashboard values and relationship lists are derived rather than stored as duplicate state.
 

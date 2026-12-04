@@ -71,6 +71,13 @@ test('personal and team boards persist drag and keyboard moves without table fil
 }, testInfo) => {
   await page.goto('/board')
   const board = page.getByRole('region', { name: 'Ticket Kanban board', exact: true })
+  await expect(board.locator('.board-card')).toHaveCount(8)
+  await expect(page.getByRole('tab').first()).toHaveText('Team · All')
+  await expect(page.getByRole('tab', { name: 'Team · All', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await page.getByRole('tab', { name: 'My work', exact: true }).click()
   await expect(board.locator('.board-card')).toHaveCount(2)
   await expect(page.getByLabel('Search tickets', { exact: true })).toHaveCount(0)
   await expect(board.getByRole('combobox')).toHaveCount(0)

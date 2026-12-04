@@ -15,7 +15,7 @@ export function viewPath(view: WorkspaceView) {
   return workspaceRoutes.find((item) => item.view === view)?.path ?? '/tickets'
 }
 export const workspaceQuerySchema = z.object({
-  scope: z.enum(['mine', 'team']).catch('mine'),
+  scope: z.enum(['team', 'mine']).catch('team'),
   direction: z.enum(['asc', 'desc']).catch('desc'),
   inventory: z.enum(['assets', 'services']).catch('assets'),
   asset: z.string().max(100).catch(''),

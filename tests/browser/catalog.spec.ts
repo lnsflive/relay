@@ -61,6 +61,7 @@ test('people, services, and assets can be created, edited, used by tickets, and 
   await chooseOption(page, editor.getByLabel('Asset', { exact: true }), 'LAB-101 · Demo analyzer')
   await editor.getByRole('button', { name: 'Create ticket', exact: true }).click()
   await expect(editor).not.toBeVisible()
+  await page.getByRole('tab', { name: 'My work', exact: true }).click()
   await chooseOption(page, page.getByLabel('Demo persona', { exact: true }), 'Devon Lane')
   await expect(page.getByRole('row', { name: /Calibrate demo analyzer/ })).toBeVisible()
   await expect(page.getByRole('row', { name: /VPN disconnects/ })).toHaveCount(0)
@@ -181,7 +182,7 @@ test('reset stays on every workspace and returns original catalog data', async (
 test('creating a ticket in My work defaults to the selected person and remains visible', async ({
   page,
 }) => {
-  await page.goto('/tickets')
+  await page.goto('/tickets?scope=mine')
   await expect(page.locator('table tbody tr')).toHaveCount(2)
   await chooseOption(page, page.getByLabel('Demo persona', { exact: true }), 'Sam Rivera')
   await page.getByRole('button', { name: 'New ticket', exact: true }).click()

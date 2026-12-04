@@ -115,7 +115,7 @@ function sortBy(key: string) {
   })
 }
 function setScope(value: string | number) {
-  return updateQuery({ scope: value === 'team' ? 'team' : undefined, page: undefined })
+  return updateQuery({ scope: value === 'mine' ? 'mine' : undefined, page: undefined })
 }
 const page = computed({
   get: () => Math.min(urlState.value.page, pages.value),
@@ -133,7 +133,7 @@ const navigation = computed<NavigationMenuItem[]>(() => [
     label: 'Dashboard',
     to: {
       path: '/dashboard',
-      query: { scope: urlState.value.scope === 'team' ? 'team' : undefined },
+      query: { scope: urlState.value.scope },
     },
     icon: 'i-lucide-chart-no-axes-combined',
     exact: true,
@@ -142,7 +142,7 @@ const navigation = computed<NavigationMenuItem[]>(() => [
     label: 'Tickets',
     to: {
       path: '/tickets',
-      query: { scope: urlState.value.scope === 'team' ? 'team' : undefined },
+      query: { scope: urlState.value.scope },
     },
     icon: 'i-lucide-layout-grid',
     badge: scopedTickets.value.length,
@@ -150,7 +150,7 @@ const navigation = computed<NavigationMenuItem[]>(() => [
   },
   {
     label: 'Board',
-    to: { path: '/board', query: { scope: urlState.value.scope === 'team' ? 'team' : undefined } },
+    to: { path: '/board', query: { scope: urlState.value.scope } },
     icon: 'i-lucide-columns-3',
     exact: true,
   },
@@ -158,20 +158,20 @@ const navigation = computed<NavigationMenuItem[]>(() => [
     label: 'Infrastructure',
     to: {
       path: '/infrastructure',
-      query: { scope: urlState.value.scope === 'team' ? 'team' : undefined },
+      query: { scope: urlState.value.scope },
     },
     icon: 'i-lucide-network',
     exact: true,
   },
   {
     label: 'Team chat',
-    to: { path: '/chat', query: { scope: urlState.value.scope === 'team' ? 'team' : undefined } },
+    to: { path: '/chat', query: { scope: urlState.value.scope } },
     icon: 'i-lucide-message-square',
     exact: true,
   },
   {
     label: 'People',
-    to: { path: '/people', query: { scope: urlState.value.scope === 'team' ? 'team' : undefined } },
+    to: { path: '/people', query: { scope: urlState.value.scope } },
     icon: 'i-lucide-users',
     badge: catalog.value.people.length,
     exact: true,
@@ -572,8 +572,8 @@ async function toggleResolved(ticket: Ticket) {
               v-if="['Dashboard', 'Tickets', 'Board'].includes(view)"
               :model-value="urlState.scope"
               :items="[
-                { label: 'My work', value: 'mine' },
                 { label: 'Team · All', value: 'team' },
+                { label: 'My work', value: 'mine' },
               ]"
               :content="false"
               class="work-scope"
