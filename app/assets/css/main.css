@@ -11,6 +11,7 @@
   --line: #e5eae7;
   --accent: #17765c;
   --ui-primary: #17765c;
+  --ui-warning: var(--ui-color-warning-800);
 }
 * {
   box-sizing: border-box;
