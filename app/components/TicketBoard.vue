@@ -82,18 +82,9 @@ function endTouch(event: PointerEvent, ticket: Ticket) {
           @dragend="endDrag"
         >
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs text-muted">{{ ticket.number }}</span><UBadge
-              :color="
-                ticket.priority === 'Critical'
-                  ? 'error'
-                  : ticket.priority === 'High'
-                    ? 'warning'
-                    : 'neutral'
-              "
-              variant="soft"
-              size="sm"
-              >{{ ticket.priority }}</UBadge
-            >
+            <span class="text-xs text-muted">{{ ticket.number }}</span><TicketPriority
+              :priority="ticket.priority"
+            />
           </div>
           <UButton
             variant="link"

@@ -99,18 +99,8 @@ function actions(ticket: Ticket): DropdownMenuItem[][] {
     </template>
     <template #status-cell="{ row }"><TicketStatus :status="row.original.status" /></template>
     <template #priority-cell="{ row }"
-      ><UBadge
-        :color="
-          row.original.priority === 'Critical'
-            ? 'error'
-            : row.original.priority === 'High'
-              ? 'warning'
-              : 'neutral'
-        "
-        variant="soft"
-        >{{ row.original.priority }}</UBadge
-      ></template
-    >
+      ><TicketPriority :priority="row.original.priority"
+    /></template>
     <template #assignee-cell="{ row }"
       ><div class="flex items-center gap-2 text-sm">
         <UAvatar :alt="row.original.assignee" size="xs" />{{ row.original.assignee }}
