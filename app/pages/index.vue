@@ -390,7 +390,8 @@ async function saveRecord(change: CatalogChange, revision: string) {
   const wasCurrentPerson =
     recordDraft.value?.kind === 'person' && recordDraft.value.record.name === persona.value
   if (await changeCatalog(change, revision)) {
-    if (change.kind === 'save-person' && wasCurrentPerson) persona.value = change.record.name
+    if (change.kind === 'save-person' && change.record.type === 'Agent' && wasCurrentPerson)
+      persona.value = change.record.name
     recordDraft.value = null
     if (change.kind === 'save-asset') await selectRecord('assets', change.record.id)
     if (change.kind === 'save-service') await selectRecord('services', change.record.id)
