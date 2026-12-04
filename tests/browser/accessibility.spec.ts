@@ -1,11 +1,13 @@
 import { test, expect } from '@playwright/test'
 
-test('warning text meets AA contrast against its rendered backgrounds', async ({ page }) => {
+test('status, priority, and count badges meet AA contrast against their rendered backgrounds', async ({
+  page,
+}) => {
   for (const path of ['/tickets', '/board', '/dashboard', '/infrastructure?inventory=services']) {
     await page.goto(path)
-    const warnings = page.locator('.text-warning')
-    await expect(warnings.first()).toBeVisible()
-    const measurements = await warnings.evaluateAll((elements) => {
+    const badges = page.locator('span[data-slot="base"]')
+    await expect(badges.first()).toBeVisible()
+    const measurements = await badges.evaluateAll((elements) => {
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = 1
       const context = canvas.getContext('2d')
@@ -49,7 +51,7 @@ test('warning text meets AA contrast against its rendered backgrounds', async ({
     })
     for (const measurement of measurements)
       expect(measurement.contrast, `${path}: ${measurement.text}`).toBeGreaterThanOrEqual(4.5)
-    await test.info().attach(`warning-contrast-${path.split('?')[0].slice(1)}`, {
+    await test.info().attach(`badge-contrast-${path.split('?')[0].slice(1)}`, {
       body: JSON.stringify(measurements, null, 2),
       contentType: 'application/json',
     })

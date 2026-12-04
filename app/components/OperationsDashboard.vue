@@ -125,7 +125,7 @@ const healthColor = (health: string) =>
             </div>
             <UBadge
               :color="healthColor(serviceHealth(service.id, tickets, catalog.services))"
-              variant="subtle"
+              variant="soft"
               >{{ serviceHealth(service.id, tickets, catalog.services) }}</UBadge
             >
           </li>

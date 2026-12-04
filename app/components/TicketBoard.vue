@@ -67,7 +67,7 @@ function endTouch(event: PointerEvent, ticket: Ticket) {
         @drop.prevent="drop($event, status)"
       >
         <header class="flex items-center justify-between gap-2 pb-4">
-          <TicketStatus :status="status" /><UBadge color="neutral" variant="subtle">{{
+          <TicketStatus :status="status" /><UBadge color="neutral" variant="soft">{{
             tickets.filter((ticket) => ticket.status === status).length
           }}</UBadge>
         </header>

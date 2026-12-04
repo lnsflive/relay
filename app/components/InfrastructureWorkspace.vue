@@ -121,7 +121,7 @@ function changeInventory(value: string | number) {
           <template #health-cell="{ row }"
             ><UBadge
               :color="healthColor(serviceHealth(row.original.id, tickets, catalog.services))"
-              variant="subtle"
+              variant="soft"
               >{{ serviceHealth(row.original.id, tickets, catalog.services) }}</UBadge
             ></template
           >
@@ -132,7 +132,7 @@ function changeInventory(value: string | number) {
           ><div class="flex items-center justify-between gap-3">
             <h2>{{ selectedAsset?.name ?? selectedService?.name }}</h2>
             <div class="flex items-center gap-2">
-              <UBadge color="neutral" variant="subtle">{{
+              <UBadge color="neutral" variant="soft">{{
                 selectedAsset?.tag ?? 'Service'
               }}</UBadge><UButton
                 size="sm"
@@ -225,7 +225,7 @@ function changeInventory(value: string | number) {
         </section>
         <section class="record-section">
           <h3>
-            Related tickets <UBadge color="neutral" variant="subtle">{{ related.length }}</UBadge>
+            Related tickets <UBadge color="neutral" variant="soft">{{ related.length }}</UBadge>
           </h3>
           <ul class="space-y-3">
             <li v-for="ticket in related" :key="ticket.id">

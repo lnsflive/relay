@@ -661,7 +661,7 @@ async function toggleResolved(ticket: Ticket) {
                   <div>
                     <h2 id="queue-title">
                       {{ view }}
-                      <UBadge color="neutral" variant="subtle">{{ filtered.length }}</UBadge>
+                      <UBadge color="neutral" variant="soft">{{ filtered.length }}</UBadge>
                     </h2>
                     <p>The right information, all in one place.</p>
                   </div>
@@ -810,7 +810,7 @@ async function toggleResolved(ticket: Ticket) {
               <div class="queue-heading">
                 <div>
                   <h2>
-                    People <UBadge color="neutral" variant="subtle">{{ people.length }}</UBadge>
+                    People <UBadge color="neutral" variant="soft">{{ people.length }}</UBadge>
                   </h2>
                   <p>Fictional personas. Switch agents using the menu above.</p>
                 </div>
