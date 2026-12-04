@@ -108,3 +108,29 @@ test('direct queue URLs and pagination survive refresh', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Previous page', exact: true })).toBeEnabled()
   await expect(page.getByText('9–9 of 9 tickets', { exact: false })).toBeVisible()
 })
+
+test('attention metric excludes resolved high and critical tickets', async ({ page }) => {
+  await page.goto('/tickets?scope=team')
+  for (const number of ['SD-1042', 'SD-1045']) {
+    await page.getByRole('button', { name: `Actions for ${number}`, exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Resolve', exact: true }).click()
+    await expect(page.getByRole('row').filter({ hasText: number })).toContainText('Resolved')
+  }
+  const metric = page.getByRole('button', { name: /Needs attention/ })
+  await expect(metric.locator('strong')).toContainText('01')
+  await metric.click()
+  await expect(page.locator('table tbody tr')).toHaveCount(1)
+  await expect(page.getByRole('row', { name: /SD-1048/ })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /^Open/ })).toHaveAttribute('aria-selected', 'true')
+  expect(new URL(page.url()).searchParams.get('scope')).toBe('team')
+  expect(new URL(page.url()).searchParams.get('priority')).toBe('attention')
+  await page.reload()
+  await expect(page.locator('table tbody tr')).toHaveCount(1)
+
+  await page.getByRole('tab', { name: 'My work', exact: true }).click()
+  await expect(metric.locator('strong')).toContainText('00')
+  await metric.click()
+  await expect(page.getByText('No tickets match this view.', { exact: true })).toBeVisible()
+  expect(new URL(page.url()).searchParams.get('scope')).toBe('mine')
+  expect(new URL(page.url()).searchParams.get('view')).toBe('open')
+})

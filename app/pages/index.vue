@@ -275,7 +275,7 @@ useHead({ title: computed(() => `${view.value} | Relay`) })
 function showAttention() {
   return router.push({
     path: '/tickets',
-    query: { priority: 'attention', scope: urlState.value.scope },
+    query: { view: 'open', priority: 'attention', scope: urlState.value.scope },
   })
 }
 function clearFilters() {
