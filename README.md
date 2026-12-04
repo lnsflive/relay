@@ -6,6 +6,24 @@ The UI uses Nuxt UI components for navigation, ticket tables, pagination, form v
 
 The workspace starts with eight fictional tickets, eleven fictional people, eight assets, four services, ticket conversation histories, and a seeded team chat. Visitors can create, search, filter, assign, edit, discuss, resolve, and delete tickets. A persona menu simulates three support agents in ticket replies and standalone team chat. Reset restores the sample workspace, including chat messages and ticket relationships.
 
+## Screenshots
+
+The screenshots show the fictional sample workspace. Each visitor gets an independent copy in their browser.
+
+![Operations dashboard with request totals and charts](docs/screenshots/dashboard.png)
+
+| Ticket queue                                                                      | Kanban board                                                             |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| ![Sortable tickets with status and priority badges](docs/screenshots/tickets.png) | ![Team board with tickets grouped by status](docs/screenshots/board.png) |
+
+| Service relationships                                                                                   | People                                                                              |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| ![Services with owners, dependencies, assets, and related tickets](docs/screenshots/infrastructure.png) | ![People directory with roles, teams, and asset links](docs/screenshots/people.png) |
+
+| Ticket conversation                                                                                       | Team chat                                                                            |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| ![Ticket editor with conversation history and a reply composer](docs/screenshots/ticket-conversation.png) | ![Seeded team conversation with a fixed message composer](docs/screenshots/chat.png) |
+
 ## Connected workspaces
 
 - **Dashboard** uses Nuxt UI charts for category, status, and workload distributions. Widgets and service health update from current ticket data. High and critical tickets affect linked services; upstream service risk also marks downstream services at risk. These are demo rules, not live monitoring.
