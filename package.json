@@ -16,6 +16,7 @@
     "@iconify-json/lucide": "^1.2.163",
     "@lucide/vue": "^1.87.0",
     "@nuxt/ui": "4.13.1",
+    "@tanstack/charts": "^1.5.0",
     "idb": "8.0.4",
     "nuxt": "4.7.1",
     "tailwindcss": "^4.3.3",

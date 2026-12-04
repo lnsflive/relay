@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { ticketSchema, type Ticket } from '../domain/tickets.ts'
 import { chatMessageSchema, type ChatMessage } from '../domain/chat.ts'
 import { seedChat, seedTickets } from './seed.ts'
+import { seedRelationships } from '../domain/catalog.ts'
 
 interface DeskDatabase extends DBSchema {
   tickets: { key: string; value: Ticket }
@@ -10,7 +11,7 @@ interface DeskDatabase extends DBSchema {
 }
 
 export async function openDesk(name = 'relay-portfolio-demo-v1') {
-  const db = await openDB<DeskDatabase>(name, 2, {
+  const db = await openDB<DeskDatabase>(name, 3, {
     upgrade(database, oldVersion) {
       if (oldVersion < 1) {
         database.createObjectStore('tickets', { keyPath: 'id' })
@@ -30,6 +31,22 @@ export async function openDesk(name = 'relay-portfolio-demo-v1') {
   if (!(await tx.objectStore('settings').get('chat-initialized'))) {
     for (const message of seedChat()) await tx.objectStore('messages').add(message)
     await tx.objectStore('settings').put(true, 'chat-initialized')
+  }
+  if (!(await tx.objectStore('settings').get('relationships-initialized'))) {
+    for (const stored of await tx.objectStore('tickets').getAll()) {
+      if (!Object.hasOwn(stored, 'assetId') || !Object.hasOwn(stored, 'serviceId')) {
+        const links = stored.id.startsWith('sample-') ? seedRelationships[stored.number] : undefined
+        await tx.objectStore('tickets').put(
+          ticketSchema.parse({
+            ...stored,
+            assetId: links?.assetId ?? null,
+            serviceId: links?.serviceId ?? null,
+            revision: stored.revision + 1,
+          }),
+        )
+      }
+    }
+    await tx.objectStore('settings').put(true, 'relationships-initialized')
   }
   await tx.done
   return new DeskStore(db)

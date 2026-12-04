@@ -12,6 +12,7 @@ import {
 } from '~/domain/tickets'
 import { demoRequesters } from '~/data/seed'
 import type { FormSubmitEvent } from '@nuxt/ui'
+import { assets, services } from '~/domain/catalog'
 
 const props = defineProps<{
   ticket: Ticket | null
@@ -27,6 +28,27 @@ const emit = defineEmits<{
 const fields = reactive(props.ticket ? ticketFieldsSchema.parse(props.ticket) : blankTicket())
 const note = ref('')
 const deleting = ref(false)
+const serviceItems = [
+  { label: 'No linked service', value: 'none' },
+  ...services.map((service) => ({ label: service.name, value: service.id })),
+]
+const assetItems = computed(() => [
+  { label: 'No linked asset', value: 'none' },
+  ...assets
+    .filter((asset) => !fields.serviceId || asset.serviceId === fields.serviceId)
+    .map((asset) => ({ label: `${asset.tag} · ${asset.name}`, value: asset.id })),
+])
+function changeService(value: string) {
+  const service = services.find((item) => item.id === value)
+  fields.serviceId = service?.id ?? null
+  if (assets.find((asset) => asset.id === fields.assetId)?.serviceId !== fields.serviceId)
+    fields.assetId = null
+}
+function changeAsset(value: string) {
+  const asset = assets.find((item) => item.id === value)
+  fields.assetId = asset?.id ?? null
+  if (asset) fields.serviceId = asset.serviceId
+}
 const date = (value: string) =>
   new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 function submit(event: FormSubmitEvent<TicketFields>) {
@@ -121,6 +143,48 @@ function submit(event: FormSubmitEvent<TicketFields>) {
                 class="w-full"
             /></UFormField>
           </div>
+          <section class="record-section mb-6" aria-label="Ticket relationships">
+            <h3>Related records</h3>
+            <div class="form-grid">
+              <UFormField label="Service" name="serviceId" class="editor-field"
+                ><USelect
+                  :model-value="fields.serviceId ?? 'none'"
+                  :items="serviceItems"
+                  aria-label="Service"
+                  class="w-full"
+                  @update:model-value="changeService"
+              /></UFormField>
+              <UFormField label="Asset" name="assetId" class="editor-field"
+                ><USelect
+                  :model-value="fields.assetId ?? 'none'"
+                  :items="assetItems"
+                  aria-label="Asset"
+                  class="w-full"
+                  @update:model-value="changeAsset"
+              /></UFormField>
+            </div>
+            <div v-if="ticket?.assetId || ticket?.serviceId" class="flex gap-3">
+              <UButton
+                v-if="ticket.assetId"
+                :to="{
+                  path: '/infrastructure',
+                  query: { inventory: 'assets', record: ticket.assetId },
+                }"
+                variant="link"
+                class="p-0"
+                >View asset</UButton
+              ><UButton
+                v-if="ticket.serviceId"
+                :to="{
+                  path: '/infrastructure',
+                  query: { inventory: 'services', record: ticket.serviceId },
+                }"
+                variant="link"
+                class="p-0"
+                >View service</UButton
+              >
+            </div>
+          </section>
           <section v-if="ticket" class="conversation" aria-label="Ticket conversation">
             <h3>
               <MessageSquare :size="18" /> Conversation & activity

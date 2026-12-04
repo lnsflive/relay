@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { assets, services } from './catalog.ts'
 
 export const statuses = ['New', 'In progress', 'Pending', 'Resolved'] as const
 export const priorities = ['Critical', 'High', 'Medium', 'Low'] as const
@@ -7,15 +8,38 @@ export const agents = ['Unassigned', 'Alex Morgan', 'Sam Rivera', 'Jordan Lee'] 
 export const ticketQueues = ['all', 'open', 'unassigned', 'resolved'] as const
 export type TicketQueue = (typeof ticketQueues)[number]
 
-export const ticketFieldsSchema = z.object({
-  title: z.string().trim().min(3, 'Use at least 3 characters for the title.').max(140),
-  description: z.string().trim().min(10, 'Add a description of at least 10 characters.').max(5000),
-  requester: z.string().trim().min(2, 'Add a requester name.').max(80),
-  status: z.enum(statuses),
-  priority: z.enum(priorities),
-  category: z.enum(categories),
-  assignee: z.enum(agents),
-})
+export const ticketFieldsSchema = z
+  .object({
+    title: z.string().trim().min(3, 'Use at least 3 characters for the title.').max(140),
+    description: z
+      .string()
+      .trim()
+      .min(10, 'Add a description of at least 10 characters.')
+      .max(5000),
+    requester: z.string().trim().min(2, 'Add a requester name.').max(80),
+    status: z.enum(statuses),
+    priority: z.enum(priorities),
+    category: z.enum(categories),
+    assignee: z.enum(agents),
+    assetId: z
+      .enum(assets.map((asset) => asset.id))
+      .nullable()
+      .default(null),
+    serviceId: z
+      .enum(services.map((service) => service.id))
+      .nullable()
+      .default(null),
+  })
+  .superRefine((fields, context) => {
+    const asset = assets.find((item) => item.id === fields.assetId)
+    if (asset && asset.serviceId !== fields.serviceId) {
+      context.addIssue({
+        code: 'custom',
+        path: ['assetId'],
+        message: 'Choose an asset belonging to the selected service.',
+      })
+    }
+  })
 const activitySchema = z.object({
   id: z.string().min(1),
   at: z.iso.datetime(),
@@ -23,7 +47,7 @@ const activitySchema = z.object({
   author: z.string().min(1).max(80),
   text: z.string().min(1).max(5000),
 })
-export const ticketSchema = ticketFieldsSchema.extend({
+export const ticketSchema = ticketFieldsSchema.safeExtend({
   id: z.string().min(1),
   number: z.string().min(1),
   revision: z.number().int().positive(),
@@ -32,11 +56,12 @@ export const ticketSchema = ticketFieldsSchema.extend({
   activity: z.array(activitySchema),
 })
 export type Ticket = z.infer<typeof ticketSchema>
-export type TicketFields = z.infer<typeof ticketFieldsSchema>
+export type TicketFields = z.input<typeof ticketFieldsSchema>
+export type TicketForm = z.output<typeof ticketFieldsSchema>
 export type Status = TicketFields['status']
 export type Priority = TicketFields['priority']
 
-export function blankTicket(): TicketFields {
+export function blankTicket(): TicketForm {
   return {
     title: '',
     description: '',
@@ -45,6 +70,8 @@ export function blankTicket(): TicketFields {
     priority: 'Medium',
     category: 'Software',
     assignee: 'Unassigned',
+    assetId: null,
+    serviceId: null,
   }
 }
 
@@ -102,6 +129,7 @@ export function filterTickets(
   status: string,
   priority: string,
   view: TicketQueue,
+  links: { asset?: string; service?: string } = {},
 ) {
   const term = query.trim().toLowerCase()
   return tickets.filter((ticket) => {
@@ -117,6 +145,8 @@ export function filterTickets(
         : ticket.priority === priority)
     return (
       matchesView &&
+      (!links.asset || ticket.assetId === links.asset) &&
+      (!links.service || ticket.serviceId === links.service) &&
       (!status || ticket.status === status) &&
       matchesPriority &&
       (!term ||

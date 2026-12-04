@@ -20,7 +20,9 @@ import {
   statuses,
   type Ticket,
   type TicketFields,
+  type Status,
 } from '~/domain/tickets'
+import { assets, services } from '~/domain/catalog'
 import { demoAgents, demoRequesters } from '~/data/seed'
 import {
   viewPath,
@@ -43,6 +45,25 @@ const view = computed(
     'Tickets',
 )
 const urlState = computed(() => workspaceQuerySchema.parse(route.value.query))
+const pageCopy = {
+  Tickets: {
+    title: 'Keep work moving.',
+    description: 'Capture requests, coordinate ownership, and restore service.',
+  },
+  Dashboard: {
+    title: 'Your operations, connected.',
+    description: 'Live workload, service health, and activity from the demo workspace.',
+  },
+  Infrastructure: {
+    title: 'See what depends on what.',
+    description: 'Follow relationships between people, assets, services, and requests.',
+  },
+  'Team chat': { title: 'Team chat', description: 'Keep the team in the conversation.' },
+  People: {
+    title: 'Good people. Great support.',
+    description: 'Meet the fictional team behind this workspace.',
+  },
+} satisfies Record<WorkspaceView, { title: string; description: string }>
 function updateQuery(patch: LocationQueryRaw) {
   return router.replace({ path: route.value.path, query: { ...route.value.query, ...patch } })
 }
@@ -82,6 +103,7 @@ const resetOpen = ref(false)
 const aboutOpen = ref(false)
 const toast = useToast()
 const navigation = computed<NavigationMenuItem[]>(() => [
+  { label: 'Dashboard', to: '/dashboard', icon: 'i-lucide-chart-no-axes-combined', exact: true },
   {
     label: 'Tickets',
     to: '/tickets',
@@ -89,6 +111,7 @@ const navigation = computed<NavigationMenuItem[]>(() => [
     badge: tickets.value.length,
     exact: true,
   },
+  { label: 'Infrastructure', to: '/infrastructure', icon: 'i-lucide-network', exact: true },
   { label: 'Team chat', to: '/chat', icon: 'i-lucide-message-square', exact: true },
   {
     label: 'People',
@@ -152,16 +175,17 @@ function setQueue(value: string | number) {
   })
 }
 const filtered = computed(() =>
-  filterTickets(tickets.value, query.value, status.value, priority.value, queue.value).sort(
-    (a, b) => {
-      if (sort.value === 'priority')
-        return (
-          priorities.indexOf(a.priority) - priorities.indexOf(b.priority) ||
-          b.updatedAt.localeCompare(a.updatedAt)
-        )
-      return b.updatedAt.localeCompare(a.updatedAt) || a.number.localeCompare(b.number)
-    },
-  ),
+  filterTickets(tickets.value, query.value, status.value, priority.value, queue.value, {
+    asset: urlState.value.asset,
+    service: urlState.value.service,
+  }).sort((a, b) => {
+    if (sort.value === 'priority')
+      return (
+        priorities.indexOf(a.priority) - priorities.indexOf(b.priority) ||
+        b.updatedAt.localeCompare(a.updatedAt)
+      )
+    return b.updatedAt.localeCompare(a.updatedAt) || a.number.localeCompare(b.number)
+  }),
 )
 const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / 8)))
 const visible = computed(() => filtered.value.slice((page.value - 1) * 8, page.value * 8))
@@ -215,6 +239,8 @@ function clearFilters() {
     status: undefined,
     priority: undefined,
     page: undefined,
+    asset: undefined,
+    service: undefined,
   })
 }
 function edit(ticket: Ticket | null = null) {
@@ -244,6 +270,16 @@ async function deleteTicket(ticket: Ticket) {
     toast.add({ title: 'Ticket deleted' })
   }
 }
+async function moveTicket(ticket: Ticket, status: Status) {
+  if (await save({ ...ticket, status }, ticket, ''))
+    toast.add({ title: `${ticket.number} moved to ${status}` })
+}
+function selectRecord(inventory: 'assets' | 'services', id: string) {
+  return router.push({ path: '/infrastructure', query: { inventory, record: id } })
+}
+const recordId = computed(() =>
+  typeof route.value.query.record === 'string' ? route.value.query.record : null,
+)
 async function resetDemo() {
   if (await reset()) {
     resetOpen.value = false
@@ -263,7 +299,7 @@ const shortDate = (value: string) =>
     <a href="#main" class="skip-link">Skip to workspace</a>
     <div class="desk-shell">
       <aside class="sidebar">
-        <NuxtLink class="brand" to="/tickets"
+        <NuxtLink class="brand" to="/dashboard"
           ><span class="brand-mark"><LifeBuoy :size="25" /></span>relay<span class="brand-period"
             >.</span
           ></NuxtLink
@@ -316,7 +352,7 @@ const shortDate = (value: string) =>
         <header class="topbar">
           <div class="breadcrumb">
             Workspace <ChevronRight :size="13" />
-            <strong>{{ view === 'People' || view === 'Team chat' ? view : 'Service desk' }}</strong>
+            <strong>{{ view === 'Tickets' ? 'Service desk' : view }}</strong>
           </div>
           <div class="topbar-right">
             <UButton
@@ -348,30 +384,10 @@ const shortDate = (value: string) =>
             <div class="page-heading">
               <div>
                 <p class="eyebrow">SERVICE DESK</p>
-                <h1>
-                  {{
-                    view === 'Team chat'
-                      ? 'Team chat'
-                      : view === 'People'
-                        ? 'Good people. Great support.'
-                        : 'Keep work moving.'
-                  }}
-                </h1>
-                <p>
-                  {{
-                    view === 'Team chat'
-                      ? 'Keep the team in the conversation.'
-                      : view === 'People'
-                        ? 'Meet the fictional team behind this workspace.'
-                        : 'A little less friction. A little more resolution.'
-                  }}
-                </p>
+                <h1>{{ pageCopy[view].title }}</h1>
+                <p>{{ pageCopy[view].description }}</p>
               </div>
-              <UButton
-                v-if="view !== 'People' && view !== 'Team chat'"
-                size="lg"
-                :disabled="!ready"
-                @click="edit()"
+              <UButton v-if="view === 'Tickets'" size="lg" :disabled="!ready" @click="edit()"
                 ><Plus :size="17" />New ticket</UButton
               >
             </div>
@@ -381,15 +397,29 @@ const shortDate = (value: string) =>
             </div>
             <p v-if="error && !editing" class="error-message" role="alert">{{ error }}</p>
 
+            <OperationsDashboard
+              v-if="view === 'Dashboard'"
+              :tickets="tickets"
+              :ready="ready"
+              @open="edit"
+            />
+            <InfrastructureWorkspace
+              v-else-if="view === 'Infrastructure'"
+              :tickets="tickets"
+              :inventory="urlState.inventory"
+              :record="recordId"
+              @select="selectRecord"
+              @open="edit"
+            />
             <TeamChat
-              v-if="view === 'Team chat'"
+              v-else-if="view === 'Team chat'"
               :messages="messages"
               :persona="persona"
               :ready="ready"
               :busy="busy"
               :send="send"
             />
-            <template v-else-if="view !== 'People'">
+            <template v-else-if="view === 'Tickets'">
               <section class="metrics" aria-label="Ticket overview">
                 <button class="metric" @click="setQueue('open')">
                   <div><span>Open tickets</span><Inbox :size="18" /></div>
@@ -427,13 +457,32 @@ const shortDate = (value: string) =>
                     </h2>
                     <p>The right information, all in one place.</p>
                   </div>
-                  <USelect
-                    v-model="sort"
-                    :items="sortItems"
-                    aria-label="Sort tickets"
-                    variant="ghost"
-                    class="w-40"
-                  />
+                  <div class="ticket-view-controls">
+                    <UFieldGroup
+                      ><UButton
+                        :variant="urlState.layout === 'table' ? 'solid' : 'ghost'"
+                        :color="urlState.layout === 'table' ? 'primary' : 'neutral'"
+                        icon="i-lucide-list"
+                        aria-label="Table view"
+                        @click="updateQuery({ layout: undefined, page: undefined })"
+                        >Table</UButton
+                      ><UButton
+                        :variant="urlState.layout === 'board' ? 'solid' : 'ghost'"
+                        :color="urlState.layout === 'board' ? 'primary' : 'neutral'"
+                        icon="i-lucide-columns-3"
+                        aria-label="Kanban view"
+                        @click="updateQuery({ layout: 'board', page: undefined })"
+                        >Kanban</UButton
+                      ></UFieldGroup
+                    >
+                    <USelect
+                      v-model="sort"
+                      :items="sortItems"
+                      aria-label="Sort tickets"
+                      variant="ghost"
+                      class="w-40"
+                    />
+                  </div>
                 </div>
                 <div class="quick-filters">
                   <UTabs
@@ -484,13 +533,35 @@ const shortDate = (value: string) =>
                       "
                     />
                     <UButton
-                      v-if="queue !== 'all' || query || status || priority"
+                      v-if="
+                        queue !== 'all' ||
+                        query ||
+                        status ||
+                        priority ||
+                        urlState.asset ||
+                        urlState.service
+                      "
                       variant="ghost"
                       color="neutral"
                       @click="clearFilters"
                       >Clear</UButton
                     >
                   </div>
+                </div>
+                <div v-if="urlState.asset || urlState.service" class="relationship-filter">
+                  <UBadge color="neutral" variant="soft"
+                    >Related to
+                    {{
+                      assets.find((asset) => asset.id === urlState.asset)?.name ??
+                      services.find((service) => service.id === urlState.service)?.name
+                    }}</UBadge
+                  ><UButton
+                    variant="ghost"
+                    color="neutral"
+                    size="xs"
+                    @click="updateQuery({ asset: undefined, service: undefined, page: undefined })"
+                    >Clear relationship</UButton
+                  >
                 </div>
                 <div v-if="!ready" class="empty-state" role="status">Preparing your workspace…</div>
                 <div v-else-if="!filtered.length" class="empty-state">
@@ -513,6 +584,13 @@ const shortDate = (value: string) =>
                     >Create a ticket<ArrowRight :size="15"
                   /></UButton>
                 </div>
+                <TicketBoard
+                  v-else-if="urlState.layout === 'board'"
+                  :tickets="filtered"
+                  :busy="busy"
+                  @open="edit"
+                  @move="moveTicket"
+                />
                 <UTable v-else :data="visible" :columns="columns" class="table-scroll">
                   <template #title-cell="{ row }">
                     <UButton
@@ -554,7 +632,10 @@ const shortDate = (value: string) =>
                       @click="edit(row.original)"
                   /></template>
                 </UTable>
-                <div v-if="ready && filtered.length" class="mobile-tickets">
+                <div
+                  v-if="ready && filtered.length && urlState.layout === 'table'"
+                  class="mobile-tickets"
+                >
                   <article v-for="ticket in visible" :key="ticket.id" class="mobile-ticket">
                     <UButton
                       variant="link"
@@ -574,7 +655,7 @@ const shortDate = (value: string) =>
                     </div>
                   </article>
                 </div>
-                <footer class="queue-footer">
+                <footer v-if="urlState.layout === 'table'" class="queue-footer">
                   <span
                     >{{ filtered.length ? (page - 1) * 8 + 1 : 0 }}–{{
                       Math.min(page * 8, filtered.length)
@@ -638,6 +719,23 @@ const shortDate = (value: string) =>
                       ).length
                     }}
                     open tickets
+                  </div>
+                  <div v-if="assets.some((asset) => asset.owner === person.name)" class="mt-4">
+                    <p class="text-xs text-muted mb-2">Assets in their care</p>
+                    <div class="flex flex-wrap gap-2">
+                      <UButton
+                        v-for="asset in assets.filter((item) => item.owner === person.name)"
+                        :key="asset.id"
+                        :to="{
+                          path: '/infrastructure',
+                          query: { inventory: 'assets', record: asset.id },
+                        }"
+                        variant="soft"
+                        color="neutral"
+                        size="xs"
+                        >{{ asset.tag }}</UButton
+                      >
+                    </div>
                   </div>
                 </UCard>
                 <p v-if="!people.length" class="empty-state">No people match your search.</p>

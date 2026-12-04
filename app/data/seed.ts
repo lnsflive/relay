@@ -1,4 +1,5 @@
 import { ticketSchema, type Ticket } from '../domain/tickets.ts'
+import { seedRelationships } from '../domain/catalog.ts'
 import { chatMessageSchema, type ChatMessage } from '../domain/chat.ts'
 
 export function seedChat(now = new Date()): ChatMessage[] {
@@ -188,6 +189,7 @@ export function seedTickets(now = new Date()): Ticket[] {
         status,
         assignee,
         requester,
+        ...seedRelationships[`SD-${number}`],
         revision: 1,
         createdAt,
         updatedAt: new Date(Date.parse(createdAt) + 1_200_000).toISOString(),

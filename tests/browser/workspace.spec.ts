@@ -20,7 +20,7 @@ test('team chat persists, switches personas, syncs between tabs, and isolates vi
   context,
   browser,
 }) => {
-  await page.goto('/')
+  await page.goto('/tickets')
   await page.getByRole('link', { name: 'Team chat', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'team-support' })).toBeVisible()
   await expect(page.locator('.chat-message')).toHaveCount(8)
@@ -48,7 +48,7 @@ test('team chat persists, switches personas, syncs between tabs, and isolates vi
   await page.getByRole('link', { name: 'Team chat', exact: true }).click()
   await expect(page.getByText('Browser-only team handoff', { exact: true })).toBeVisible()
   const second = await context.newPage()
-  await second.goto('/')
+  await second.goto('/tickets')
   await second.getByRole('link', { name: 'Team chat', exact: true }).click()
   await expect(second.getByText('Browser-only team handoff', { exact: true })).toBeVisible()
   await chooseOption(page, page.getByLabel('Demo persona', { exact: true }), 'Jordan Lee')
@@ -63,7 +63,7 @@ test('team chat persists, switches personas, syncs between tabs, and isolates vi
   await expect(second.locator('.chat-message').last()).toContainText('Jordan Lee')
   const isolated = await browser.newContext()
   const visitor = await isolated.newPage()
-  await visitor.goto('/')
+  await visitor.goto('/tickets')
   await visitor.getByRole('link', { name: 'Team chat', exact: true }).click()
   await expect(visitor.locator('.chat-message')).toHaveCount(8)
   await expect(visitor.getByText('Browser-only team handoff', { exact: true })).toHaveCount(0)
@@ -86,7 +86,7 @@ test('visitors can create, discuss, revise, reload, delete, and reset tickets', 
 }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/')
+  await page.goto('/tickets')
   await expect(page.getByRole('button', { name: 'New ticket', exact: true })).toBeEnabled()
   await expect(page.getByRole('button', { name: /VPN disconnects/ })).toBeVisible()
   await page.getByRole('link', { name: 'People', exact: false }).click()
@@ -136,7 +136,7 @@ test('visitors can create, discuss, revise, reload, delete, and reset tickets', 
   await expect(workspace).not.toBeVisible()
   const isolated = await browser.newContext()
   const visitor = await isolated.newPage()
-  await visitor.goto('/')
+  await visitor.goto('/tickets')
   await expect(visitor.getByRole('button', { name: 'New ticket', exact: true })).toBeEnabled()
   await visitor.getByLabel('Search tickets', { exact: true }).fill('Browser test ticket')
   await expect(visitor.getByText('No tickets match this view.')).toBeVisible()
@@ -169,7 +169,7 @@ test('seed conversations are visible and storage failure remains usable', async 
       },
     })
   })
-  await page.goto('/')
+  await page.goto('/tickets')
   await expect(page.getByText('Browser storage is unavailable.', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: /VPN disconnects/ }).click()
   await expect(
