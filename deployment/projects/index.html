@@ -265,17 +265,14 @@
         text-align: center;
         margin: 15px 0 0;
       }
-      #message {
-        color: #28533f;
-        background: #edf5ef;
-        border-radius: 7px;
-        padding: 13px;
-        font-size: 12px;
-        line-height: 1.7;
-        margin-top: 16px;
+      .feedback {
+        display: grid;
       }
-      [hidden] {
-        display: none !important;
+      .feedback > p {
+        grid-area: 1 / 1;
+      }
+      .feedback [aria-hidden='true'] {
+        visibility: hidden;
       }
       footer {
         display: flex;
@@ -380,11 +377,14 @@
             />
             <button type="submit">Preview sign-in <span aria-hidden="true">→</span></button>
           </form>
-          <p class="hint">Visual demo only. No credentials are sent or stored.</p>
-          <p id="message" role="status" hidden>
-            This sign-in is an interface preview. No account is needed to explore Relay using the
-            project link.
-          </p>
+          <div class="feedback">
+            <p id="message" class="hint" role="status">
+              Visual demo only. No credentials are sent or stored.
+            </p>
+            <p id="preview-hint" class="hint" aria-hidden="true">
+              Preview only. Open Relay without an account.
+            </p>
+          </div>
         </div>
         <footer>
           <span>Built by Jaime Gonzalez</span
@@ -396,7 +396,9 @@
       document.getElementById('sign-in').addEventListener('submit', function (event) {
         event.preventDefault()
         document.getElementById('access').value = ''
-        document.getElementById('message').hidden = false
+        document.getElementById('message').textContent = document
+          .getElementById('preview-hint')
+          .textContent.trim()
       })
     </script>
   </body>
